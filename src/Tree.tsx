@@ -212,7 +212,7 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
               </div>
               {docCount > 0 && <div className="card-docs" title={t('tree.docs')}>📎{docCount}</div>}
               {st !== 'unknown' && (
-                <div className="card-life" title={statusLabel(p)} aria-label={statusLabel(p)}>
+                <div className="card-life" data-tip={statusLabel(p)} data-tip-align="right" aria-label={statusLabel(p)}>
                   <LifeHeart status={st} size={14} />
                 </div>
               )}
