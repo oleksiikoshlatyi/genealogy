@@ -35,6 +35,9 @@ export interface Person {
   baptism: LifeEvent
   death: LifeEvent
   occupation: string
+  residence: string // place of residence
+  estate: string // social estate / class (сословие), GEDCOM CAST
+  religion: string // GEDCOM RELI
   notes: string
   fatherId: string | null
   motherId: string | null
@@ -94,7 +97,51 @@ export interface Project {
   sources: Record<string, Source>
   focusId: string | null
   updatedAt: string
+  /** what tree cards show (missing keys = defaults) */
+  cardFields?: CardFields
 }
+
+export type CardFieldKey =
+  | 'photo'
+  | 'altName'
+  | 'maidenName'
+  | 'birthDate'
+  | 'birthPlace'
+  | 'deathDate'
+  | 'deathPlace'
+  | 'residence'
+  | 'estate'
+  | 'religion'
+  | 'occupation'
+  | 'spouse'
+  | 'status'
+  | 'docs'
+export type CardFields = Record<CardFieldKey, boolean>
+
+/** Settings dialog groups, in display order. */
+export const CARD_FIELD_GROUPS: { group: string; keys: CardFieldKey[] }[] = [
+  { group: 'cf.gName', keys: ['altName', 'maidenName'] },
+  { group: 'cf.gEvents', keys: ['birthDate', 'birthPlace', 'deathDate', 'deathPlace'] },
+  { group: 'cf.gFacts', keys: ['residence', 'estate', 'religion', 'occupation'] },
+  { group: 'cf.gOther', keys: ['spouse', 'photo', 'status', 'docs'] },
+]
+
+export const defaultCardFields = (): CardFields => ({
+  photo: true,
+  altName: false,
+  maidenName: false,
+  birthDate: true,
+  birthPlace: true,
+  deathDate: true,
+  deathPlace: false,
+  residence: false,
+  estate: false,
+  religion: false,
+  occupation: false,
+  spouse: true,
+  status: true,
+  docs: true,
+})
 
 export const emptyEvent = (): LifeEvent => ({ date: '', place: '' })
 
@@ -119,6 +166,9 @@ export function newPerson(patch: Partial<Person> = {}): Person {
     baptism: emptyEvent(),
     death: emptyEvent(),
     occupation: '',
+    residence: '',
+    estate: '',
+    religion: '',
     notes: '',
     fatherId: null,
     motherId: null,
@@ -138,6 +188,7 @@ export function emptyProject(): Project {
     sources: {},
     focusId: null,
     updatedAt: new Date().toISOString(),
+    cardFields: defaultCardFields(),
   }
 }
 
@@ -171,9 +222,17 @@ export function normalizeProject(p: Project): Project {
   for (const [id, x] of Object.entries(p.people ?? {})) {
     const rawStatus = x.status
     const status: LifeStatus = rawStatus === 'alive' || rawStatus === 'deceased' || rawStatus === 'unknown' ? rawStatus : 'unknown'
-    people[id] = { ...x, status, nameLang: x.nameLang ?? '', alt: { ...emptyName(), ...(x.alt ?? {}) } }
+    people[id] = {
+      ...x,
+      status,
+      nameLang: x.nameLang ?? '',
+      alt: { ...emptyName(), ...(x.alt ?? {}) },
+      residence: x.residence ?? '',
+      estate: x.estate ?? '',
+      religion: x.religion ?? '',
+    }
   }
-  return { ...p, people, sources: p.sources ?? {} }
+  return { ...p, people, sources: p.sources ?? {}, cardFields: { ...defaultCardFields(), ...(p.cardFields ?? {}) } }
 }
 
 /** Effective life status: explicit choice, or deceased if death date/place is filled. */

@@ -178,6 +178,15 @@ export function PersonView({
             <b>{person.occupation}</b>
           </div>
         )}
+        {(['residence', 'estate', 'religion'] as const).map(
+          (k) =>
+            person[k] && (
+              <div className="kv" key={k}>
+                <span>{t('p.' + k)}</span>
+                <b>{person[k]}</b>
+              </div>
+            ),
+        )}
       </div>
       <div className="section">
         <div className="kv">

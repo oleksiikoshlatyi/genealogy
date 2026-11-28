@@ -22,6 +22,10 @@ self-contained mini-website that opens offline in any browser.
   accented names intact.
 - Quick add from the tree: right-click a card (long-press on touch, or the “+” that
   appears on hover) to add a father, mother, spouse, son, daughter, brother or sister.
+- Tree cards show the birth date (DD.MM.YYYY) with place and the death date by default;
+  the ⚙️ dialog chooses what cards show (places, residence, social estate, religion,
+  occupation, maiden name, second spelling, spouse, photo, status, documents). The
+  choice is stored in the project and carried into the mini-site.
 - Every field is optional — real research is full of unknowns.
 
 ## Development

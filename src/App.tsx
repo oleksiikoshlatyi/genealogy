@@ -7,7 +7,8 @@ import { demoProject } from './demo'
 import { exportGedcom, importGedcom } from './gedcom'
 import { decodeGedcom } from './encoding'
 import { addRelative } from './relatives'
-import { emptyProject, fullName, newId, newPerson, searchText, years, type DocMeta, type Project } from './types'
+import { CardSettings } from './CardSettings'
+import { defaultCardFields, emptyProject, fullName, newId, newPerson, searchText, years, type DocMeta, type Project } from './types'
 import { DEFAULT_TITLES, t, useLang } from './i18n'
 import { useNameMode } from './names'
 import { NameSwitch } from './NameSwitch'
@@ -25,6 +26,7 @@ export function App() {
   const nameMode = useNameMode()
   const [project, setProject] = useState<Project | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [cardSettings, setCardSettings] = useState(false)
   const [listOpen, setListOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -170,6 +172,13 @@ export function App() {
 
   return (
     <div className="app">
+      {cardSettings && (
+        <CardSettings
+          value={project.cardFields ?? defaultCardFields()}
+          onChange={(v) => update((p) => ({ ...p, cardFields: v }))}
+          onClose={() => setCardSettings(false)}
+        />
+      )}
       <header className="app-header">
         <div className="brand">
           <img src="./favicon.svg" alt="" />
@@ -199,6 +208,7 @@ export function App() {
           <span className="sep" />
           <IconButton icon="⬇️" label={t('menu.gedImport')} onClick={() => gedInput.current?.click()} />
           <IconButton icon="⬆️" label={t('menu.gedExport')} onClick={() => download(new Blob([exportGedcom(project)], { type: 'text/plain;charset=utf-8' }), `${safeName(project.title)}.ged`)} />
+          <IconButton icon="⚙️" label={t('menu.cardFields')} onClick={() => setCardSettings(true)} />
           <span className="sep" />
           <IconButton icon="🌳" label={t('menu.demo')} onClick={() => confirm(t('confirm.demo')) && reset(demoProject())} />
           <IconButton icon="🆕" label={t('menu.newTip')} onClick={() => confirm(t('confirm.new')) && reset(emptyProject())} />

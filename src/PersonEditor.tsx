@@ -273,6 +273,11 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
         </div>
       ))}
       <Field label={t('p.occupation')} value={person.occupation} onChange={(v) => set({ occupation: v })} />
+      <Field label={t('p.residence')} value={person.residence} onChange={(v) => set({ residence: v })} placeholder={t('p.residenceHint')} />
+      <div className="grid2">
+        <Field label={t('p.estate')} value={person.estate} onChange={(v) => set({ estate: v })} placeholder={t('p.estateHint')} />
+        <Field label={t('p.religion')} value={person.religion} onChange={(v) => set({ religion: v })} placeholder={t('p.religionHint')} />
+      </div>
       <Field label={t('p.notes')} value={person.notes} onChange={(v) => set({ notes: v })} multiline />
 
       <h3>{t('p.family')}</h3>

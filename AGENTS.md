@@ -12,9 +12,10 @@
 | `Tree.tsx` | Ancestors/descendants layout, pan/zoom (mouse + touch + pinch) |
 | `Viewer.tsx`, `viewer-main.tsx` | Offline mini-site (built into a single `viewer.html`) |
 | `exporter.ts` | Mini-site ZIP: `index.html` + `data.js` + `docs/` + `tree.ged` |
-| `gedcom.ts` | GEDCOM 5.5.1 import/export (alt names: `NAME` + `TYPE aka` + `_ALT Y`; sources: `SOUR`/`PAGE`) |
+| `gedcom.ts` | GEDCOM 5.5.1 import/export (residence `RESI/PLAC`, estate `CAST`, religion `RELI`; alt names: `NAME` + `TYPE aka` + `_ALT Y`; sources: `SOUR`/`PAGE`) |
 | `encoding.ts` | GEDCOM charset detection on import: BOM / UTF-16 / strict UTF-8, else scores Windows-1251/1250/1252, KOI8-R, CP866 and declared `CHAR` (incl. ANSEL) |
 | `relatives.ts` | `addRelative` / `canAddRelative` — creating a linked relative (used by the side editor and the tree context menu) |
+| `CardSettings.tsx` | Dialog with checkboxes for `Project.cardFields` (what tree cards show; defaults in `defaultCardFields`) |
 | `i18n.ts` | EN/RU/UK dictionaries, `t(key, vars)`, `useLang`; Russian is the fallback |
 | `names.ts`, `NameSwitch.tsx` | Original vs alternative name display mode |
 | `IconButton.tsx` | Icon button with instant CSS tooltip (`data-tip`) |

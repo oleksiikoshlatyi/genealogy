@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { childrenOf, displayDate, fullName, lifeStatus, shownForm, type Person, type Project } from './types'
+import { childrenOf, defaultCardFields, displayDate, fullName, joinName, lifeStatus, otherForm, shownForm, type CardFields, type Person, type Project } from './types'
 import { t } from './i18n'
 import { LifeHeart, statusLabel } from './PersonView'
 import { canAddRelative, type RelativeKind } from './relatives'
 
 const CARD_W = 248
-const CARD_H = 104
 const GAP_X = 22
-const ROW = 158
 
 interface Node {
   key: string
@@ -47,6 +45,55 @@ const MENU_ITEMS: { kind: RelativeKind; icon: string; label: string }[] = [
   { kind: 'sister', icon: '👱‍♀️', label: 'ctx.addSister' },
 ]
 const MENU_W = 232
+
+/** Card height for the enabled fields: room for a 2-line name plus one line per optional row. */
+function cardHeight(f: CardFields): number {
+  const rows =
+    +f.altName + +f.maidenName + +(f.birthDate || f.birthPlace) + +(f.deathDate || f.deathPlace) +
+    +f.residence + +f.estate + +f.religion + +f.occupation + +f.spouse
+  return Math.max(72, 26 + 31 + rows * 15)
+}
+
+interface CardLine {
+  key: string
+  sym?: string
+  text: string
+  title: string
+  cls?: string
+}
+
+function cardLines(p: Person, f: CardFields, project: Project, isFocus: boolean): CardLine[] {
+  const out: CardLine[] = []
+  if (f.altName) {
+    const o = otherForm(p)
+    const s = o ? joinName(o) : ''
+    if (s) out.push({ key: 'alt', text: s, title: s, cls: 'card-alt' })
+  }
+  if (f.maidenName) {
+    const m = shownForm(p).maidenName
+    if (m) out.push({ key: 'maiden', sym: t('card.maiden'), text: m, title: `${t('p.maidenName')}: ${m}` })
+  }
+  if (f.birthDate || f.birthPlace) {
+    // birth falls back to baptism when nothing is known about the birth itself
+    const useBapt = !p.birth.date.trim() && !p.birth.place.trim() && !!(p.baptism.date.trim() || p.baptism.place.trim())
+    const ev = useBapt ? p.baptism : p.birth
+    const s = [f.birthDate ? displayDate(ev.date) : '', f.birthPlace ? ev.place.trim() : ''].filter(Boolean).join(', ')
+    if (s) out.push({ key: 'birth', sym: useBapt ? '≈' : '*', text: s, title: `${t(useBapt ? 'p.baptism' : 'p.birth')}: ${s}` })
+  }
+  if (f.deathDate || f.deathPlace) {
+    const s = [f.deathDate ? displayDate(p.death.date) : '', f.deathPlace ? p.death.place.trim() : ''].filter(Boolean).join(', ')
+    if (s) out.push({ key: 'death', sym: '†', text: s, title: `${t('p.death')}: ${s}` })
+  }
+  for (const k of ['residence', 'estate', 'religion', 'occupation'] as const) {
+    const v = f[k] ? p[k].trim() : ''
+    if (v) out.push({ key: k, sym: t('card.' + k), text: v, title: `${t('p.' + k)}: ${v}` })
+  }
+  if (f.spouse && isFocus) {
+    const s = p.spouseIds.map((id) => project.people[id]).filter(Boolean).map((x) => fullName(x)).join(', ')
+    if (s) out.push({ key: 'spouse', sym: '⚭', text: s, title: s })
+  }
+  return out
+}
 
 /** Classic tidy layout: leaves get consecutive slots, parents sit over the middle of their kids. */
 function tidy(
@@ -208,6 +255,9 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
       </div>
     )
 
+  const fields = project.cardFields ?? defaultCardFields()
+  const CARD_H = cardHeight(fields)
+  const ROW = CARD_H + 54
   const px = (n: Node) => n.x * (CARD_W + GAP_X)
   const py = (n: Node) => n.y * ROW
   const byKey = new Map(nodes.map((n) => [n.key, n]))
@@ -343,14 +393,9 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
         {nodes.map((n) => {
           const p = n.person
           const photo = p.photoDocId ? photoUrl(p.photoDocId) : undefined
-          const spouses = n.key === 'a0' ? p.spouseIds.map((id) => project.people[id]).filter(Boolean) : []
-          const docCount = Object.values(project.docs).filter((d) => d.personIds.includes(p.id)).length
-          const st = lifeStatus(p)
-          // birth: full date + place (falls back to baptism); death: date only
-          const useBapt = !p.birth.date.trim() && !p.birth.place.trim() && !!(p.baptism.date.trim() || p.baptism.place.trim())
-          const bEv = useBapt ? p.baptism : p.birth
-          const birthLine = [displayDate(bEv.date), bEv.place.trim()].filter(Boolean).join(', ')
-          const deathLine = displayDate(p.death.date)
+          const docCount = fields.docs ? Object.values(project.docs).filter((d) => d.personIds.includes(p.id)).length : 0
+          const st = fields.status ? lifeStatus(p) : 'unknown'
+          const lines = cardLines(p, fields, project, n.key === 'a0')
           return (
             <div
               key={n.key}
@@ -384,22 +429,16 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
                   +
                 </button>
               )}
-              {photo ? <img src={photo} alt="" /> : <div className="avatar">{(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}</div>}
+              {fields.photo &&
+                (photo ? <img src={photo} alt="" /> : <div className="avatar">{(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}</div>)}
               <div className="card-body">
                 <div className={`card-name ${docCount > 0 ? 'has-docs' : ''}`}>{fullName(p)}</div>
-                {birthLine && (
-                  <div className="card-line card-birth" title={`${t(useBapt ? 'p.baptism' : 'p.birth')}: ${birthLine}`}>
-                    <span className="card-sym">{useBapt ? '≈' : '*'}</span>
-                    {birthLine}
+                {lines.map((l, i) => (
+                  <div key={l.key} className={`card-line ${l.cls ?? ''} ${i === lines.length - 1 ? 'last' : ''}`} title={l.title}>
+                    {l.sym && <span className="card-sym">{l.sym}</span>}
+                    {l.text}
                   </div>
-                )}
-                {deathLine && (
-                  <div className="card-line" title={`${t('p.death')}: ${deathLine}`}>
-                    <span className="card-sym">†</span>
-                    {deathLine}
-                  </div>
-                )}
-                {spouses.length > 0 && <div className="card-spouse" title={spouses.map((s) => fullName(s)).join(', ')}>⚭ {spouses.map((s) => fullName(s)).join(', ')}</div>}
+                ))}
               </div>
               {docCount > 0 && <div className="card-docs" title={t('tree.docs')}>📎{docCount}</div>}
               {st !== 'unknown' && (

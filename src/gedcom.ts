@@ -130,6 +130,9 @@ export function exportGedcom(p: Project, opts: { docPath?: (docId: string) => st
     else if (lifeStatus(x) === 'deceased') L.push('1 DEAT Y')
     else if (x.status === 'alive') L.push('1 _ALIVE Y')
     if (x.occupation) L.push(`1 OCCU ${x.occupation}`)
+    if (x.estate) L.push(`1 CAST ${x.estate}`)
+    if (x.religion) L.push(`1 RELI ${x.religion}`)
+    if (x.residence) L.push('1 RESI', `2 PLAC ${x.residence}`)
     if (x.notes) L.push(...textLines(1, 'NOTE', x.notes))
     famList.forEach((f, i) => {
       if (f.kids.includes(x.id)) L.push(`1 FAMC ${fref[i]}`)
@@ -277,6 +280,14 @@ export function importGedcom(text: string, title = t('ged.defaultTitle')): GedIm
       baptism: child(r, 'CHR') ? evt('CHR') : evt('BAPM'),
       death: evt('DEAT'),
       occupation: childVal(r, 'OCCU'),
+      estate: childVal(r, 'CAST'),
+      religion: childVal(r, 'RELI'),
+      // RESI usually carries the place in PLAC (or ADDR); take the latest-listed record
+      residence: (() => {
+        const rs = r.kids.filter((k) => k.tag === 'RESI')
+        const last = rs[rs.length - 1]
+        return last ? childVal(last, 'PLAC') || childVal(last, 'ADDR') || last.value : ''
+      })(),
       notes: r.kids.filter((k) => k.tag === 'NOTE' && !k.value.startsWith('@')).map((k) => k.value).join('\n\n'),
     })
     skippedMedia += r.kids.filter((k) => k.tag === 'OBJE').length
