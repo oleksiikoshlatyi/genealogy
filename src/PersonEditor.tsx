@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { vocabulary } from './vocab'
 import { addRelative as addRelativeTo, type RelativeKind } from './relatives'
 import { childrenOf, fullName, lifeStatus, newId, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type LifeStatus, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
 import { t } from './i18n'
@@ -22,11 +23,23 @@ interface Props {
 
 const KINDS: DocKind[] = ['birth', 'baptism', 'marriage', 'death', 'census', 'photo', 'other']
 
-function Field({ label, value, onChange, multiline, placeholder }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; placeholder?: string }) {
+function Field({ label, value, onChange, multiline, placeholder, suggestions, listId }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; placeholder?: string; suggestions?: string[]; listId?: string }) {
   return (
     <label className="field">
       <span>{label}</span>
-      {multiline ? <textarea value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} rows={3} /> : <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
+      {multiline ? (
+        <textarea value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} rows={3} />
+      ) : (
+        <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} list={suggestions ? listId : undefined} autoComplete="off" />
+      )}
+      {/* type-ahead suggestions; any custom text is still accepted */}
+      {suggestions && listId && (
+        <datalist id={listId}>
+          {suggestions.map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+      )}
     </label>
   )
 }
@@ -294,8 +307,8 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
       <Field label={t('p.occupation')} value={person.occupation} onChange={(v) => set({ occupation: v })} />
       <Field label={t('p.residence')} value={person.residence} onChange={(v) => set({ residence: v })} placeholder={t('p.residenceHint')} />
       <div className="grid2">
-        <Field label={t('p.estate')} value={person.estate} onChange={(v) => set({ estate: v })} placeholder={t('p.estateHint')} />
-        <Field label={t('p.religion')} value={person.religion} onChange={(v) => set({ religion: v })} placeholder={t('p.religionHint')} />
+        <Field label={t('p.estate')} value={person.estate} onChange={(v) => set({ estate: v })} placeholder={t('p.estateHint')} suggestions={vocabulary('estate', project)} listId="vocab-estate" />
+        <Field label={t('p.religion')} value={person.religion} onChange={(v) => set({ religion: v })} placeholder={t('p.religionHint')} suggestions={vocabulary('religion', project)} listId="vocab-religion" />
       </div>
       <Field label={t('p.notes')} value={person.notes} onChange={(v) => set({ notes: v })} multiline />
 

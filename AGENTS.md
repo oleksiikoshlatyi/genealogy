@@ -14,6 +14,7 @@
 | `exporter.ts` | Mini-site ZIP: `index.html` + `data.js` + `docs/` + `tree.ged` |
 | `gedcom.ts` | GEDCOM 5.5.1 import/export (residence `RESI/PLAC`, estate `CAST`, religion `RELI`; alt names: `NAME` + `TYPE aka` + `_ALT Y`; sources: `SOUR`/`PAGE`) |
 | `encoding.ts` | GEDCOM charset detection on import: BOM / UTF-16 / strict UTF-8, else scores Windows-1251/1250/1252, KOI8-R, CP866 and declared `CHAR` (incl. ANSEL) |
+| `vocab.ts` | Type-ahead suggestions for estate / religion (standard lists per UI language + values used in the project) |
 | `relatives.ts` | `addRelative` / `canAddRelative` — creating a linked relative (used by the side editor and the tree context menu) |
 | `CardSettings.tsx` | Dialog with checkboxes for `Project.cardFields` (what tree cards show; defaults in `defaultCardFields`) |
 | `i18n.ts` | EN/RU/UK dictionaries, `t(key, vars)`, `useLang`; Russian is the fallback |
