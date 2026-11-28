@@ -17,13 +17,13 @@
 | `vocab.ts` | Type-ahead suggestions for estate / religion (standard lists per UI language + values used in the project) |
 | `relatives.ts` | `addRelative` / `canAddRelative` — creating a linked relative (used by the side editor and the tree context menu) |
 | `CardSettings.tsx` | Dialog with checkboxes for `Project.cardFields` (what tree cards show; defaults in `defaultCardFields`) |
-| `i18n.ts` | EN/RU/UK dictionaries, `t(key, vars)`, `useLang`; Russian is the fallback |
+| `i18n.ts` | EN/RU/UK dictionaries (+ `i18n/*.json`: PL, SK, HU, RO, BE; fallback EN), `t(key, vars)`, `useLang`; Russian is the fallback |
 | `names.ts`, `NameSwitch.tsx` | Original vs alternative name display mode |
 | `IconButton.tsx` | Icon button with instant CSS tooltip (`data-tip`) |
 
 ## Rules
 
-- Every user-visible string goes through `t()` and exists in all three dictionaries.
+- Every user-visible string goes through `t()` and exists in all dictionaries (ru/uk/en in `i18n.ts` + `i18n/*.json`).
 - New `Project`/`Person` fields must be optional-safe: add a default in `normalizeProject`.
 - All person fields stay optional; no required-field validation.
 - After every UI change: build, take screenshots of the built app at 1440 / 1280 / 1024 /

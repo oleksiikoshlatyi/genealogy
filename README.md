@@ -4,8 +4,8 @@ Frontend-only genealogy tree editor (light, minimal UI). Build a family tree,
 attach evidence documents to every person and export the result as a
 self-contained mini-website that opens offline in any browser.
 
-- Interface languages: English, Russian, Ukrainian (switch in the header; the
-  choice is remembered, the mini-site defaults to the language it was exported in).
+- Interface languages: Ukrainian, English, Polish, Slovak, Hungarian, Romanian,
+  Belarusian, Russian (dropdown in the header; the choice is remembered, the mini-site defaults to the language it was exported in).
 - Two spellings per person: the name as written in the documents and an
   alternative spelling (each with an optional language note). A header switch
   chooses which one the tree, list and cards show; search covers both.

@@ -329,3 +329,14 @@ a { color: var(--accent); }
 .name-switch [data-tip]::after { white-space: nowrap; max-width: none; }
 .card-line.more::after { content: ' …'; opacity: 0.7; }
 .tree-zoomed { position: absolute; left: 0; top: 0; }
+
+/* language dropdown: native <select> stretched invisibly over a compact "🌐 UA ▾" face */
+.lang-select {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 8px;
+  padding: 3px 8px; font-size: 12px; background: var(--surface); cursor: pointer; white-space: nowrap;
+}
+.lang-select:hover, .lang-select:focus-within { border-color: var(--accent); }
+.lang-select-globe { font-size: 13px; line-height: 1; }
+.lang-select-code { font-weight: 600; }
+.lang-select-caret { color: var(--muted); font-size: 10px; }
+.lang-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 14px; }

@@ -1,11 +1,24 @@
-// UI strings: Russian (base), Ukrainian, English. Missing keys fall back to Russian.
+// UI strings. Russian, Ukrainian and English live here; languages of Ukraine's neighbours
+// (Polish, Slovak, Hungarian, Romanian/Moldovan, Belarusian) are JSON files in ./i18n.
+// Missing keys fall back to English for those, to Russian for ru/uk/en.
 import { useSyncExternalStore } from 'react'
+import pl from './i18n/pl.json'
+import sk from './i18n/sk.json'
+import hu from './i18n/hu.json'
+import ro from './i18n/ro.json'
+import be from './i18n/be.json'
 
-export type Lang = 'en' | 'ru' | 'uk'
-export const LANGS: { code: Lang; label: string }[] = [
-  { code: 'en', label: 'EN' },
-  { code: 'ru', label: 'RU' },
-  { code: 'uk', label: 'UA' },
+export type Lang = 'en' | 'ru' | 'uk' | 'pl' | 'sk' | 'hu' | 'ro' | 'be'
+/** `short` is shown in the closed switch, `label` (native name) in the list. */
+export const LANGS: { code: Lang; short: string; label: string }[] = [
+  { code: 'uk', short: 'UA', label: 'Українська' },
+  { code: 'en', short: 'EN', label: 'English' },
+  { code: 'pl', short: 'PL', label: 'Polski' },
+  { code: 'sk', short: 'SK', label: 'Slovenčina' },
+  { code: 'hu', short: 'HU', label: 'Magyar' },
+  { code: 'ro', short: 'RO', label: 'Română' },
+  { code: 'be', short: 'BE', label: 'Беларуская' },
+  { code: 'ru', short: 'RU', label: 'Русский' },
 ]
 
 const ru: Record<string, string> = {
@@ -620,12 +633,14 @@ const en: Record<string, string> = {
   'p.status.unknown': 'Unknown',
 }
 
-const DICTS: Record<Lang, Record<string, string>> = { ru, uk, en }
-export const DEFAULT_TITLES = [ru, uk, en].map((d) => d['app.defaultTitle'])
+const DICTS: Record<Lang, Record<string, string>> = { ru, uk, en, pl, sk, hu, ro, be }
+export const DEFAULT_TITLES = Object.values(DICTS)
+  .map((d) => d['app.defaultTitle'])
+  .filter(Boolean)
 const KEY = 'genealogy.lang'
 
 function isLang(v: unknown): v is Lang {
-  return v === 'en' || v === 'ru' || v === 'uk'
+  return typeof v === 'string' && v in DICTS
 }
 
 function detect(fallback?: string): Lang {
@@ -638,8 +653,8 @@ function detect(fallback?: string): Lang {
   if (isLang(fallback)) return fallback
   const nav = (typeof navigator !== 'undefined' ? navigator.languages?.[0] || navigator.language : '') || ''
   const code = nav.slice(0, 2).toLowerCase()
-  if (code === 'uk') return 'uk'
-  if (code === 'ru' || code === 'be') return 'ru'
+  if (code === 'mo') return 'ro' // legacy Moldovan code
+  if (isLang(code)) return code
   return code ? 'en' : 'ru'
 }
 
@@ -686,7 +701,7 @@ export function useLang(): Lang {
 }
 
 export function t(key: string, vars?: Record<string, string | number>): string {
-  let s = DICTS[lang][key] ?? ru[key] ?? key
+  let s = DICTS[lang][key] ?? (lang === 'ru' || lang === 'uk' ? ru[key] : en[key] ?? ru[key]) ?? key
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v))
   return s
 }
