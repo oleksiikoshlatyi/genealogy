@@ -13,5 +13,23 @@ self-contained mini-website that opens offline in any browser.
   website, database, family papers, oral account…) plus the exact place in it.
   Sources are exported to GEDCOM as `SOUR` records with `PAGE` citations.
 
+- Life status per person (alive / deceased / not specified; deceased is assumed
+  when a death date or place is filled) shown as a small heart icon on tree cards.
+- Compact icon toolbar with instant tooltips; responsive layout down to phones,
+  touch panning in every direction and pinch-to-zoom on the tree.
+- Every field is optional — real research is full of unknowns.
+
+## Development
+
+```bash
+npm ci
+git config core.hooksPath .githooks   # privacy guard hooks (required)
+npm run dev                           # editor at http://localhost:5173
+npm run build                         # dist/index.html (editor) + dist/viewer.html (mini-site template)
+```
+
+Pushes to `main` run the guard and deploy to GitHub Pages. See
+[AGENTS.md](AGENTS.md) for the code map and working rules.
+
 > This public repository contains source code only. Personal data never goes here —
 > see [SECURITY.md](SECURITY.md).
