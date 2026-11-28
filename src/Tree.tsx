@@ -13,6 +13,33 @@ interface Node {
   x: number
   y: number
   parentKey: string | null
+  /** sibling of the focus person: connected to the parents' bar above the focus card */
+  sibling?: boolean
+}
+
+/** Sortable birth key "YYYYMMDD" from free-text birth/baptism date ('' if unknown). */
+function birthKey(p: Person): string {
+  const s = p.birth.date || p.baptism.date
+  let m = s.match(/(\d{4})-(\d{2})-(\d{2})/)
+  if (m) return m[1] + m[2] + m[3]
+  m = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/)
+  if (m) return m[3] + m[2].padStart(2, '0') + m[1].padStart(2, '0')
+  m = s.match(/(\d{4})-(\d{2})/)
+  if (m) return m[1] + m[2] + '00'
+  m = s.match(/\d{4}/)
+  return m ? m[0] + '0000' : ''
+}
+
+/** Full and half siblings, ordered by birth together with the person (unknown dates keep their order, last). */
+export function siblingsInOrder(project: Project, p: Person): Person[] {
+  const sibs = Object.values(project.people).filter(
+    (x) => x.id !== p.id && ((!!p.fatherId && x.fatherId === p.fatherId) || (!!p.motherId && x.motherId === p.motherId)),
+  )
+  const all = [p, ...sibs]
+  return all
+    .map((x, i) => ({ x, i, k: birthKey(x) }))
+    .sort((a, b) => (a.k && b.k ? a.k.localeCompare(b.k) || a.i - b.i : a.k ? -1 : b.k ? 1 : a.i - b.i))
+    .map((e) => e.x)
 }
 
 interface Props {
@@ -27,6 +54,9 @@ interface Props {
   descendantDepth?: number
   /** editor only: enables the card context menu (right click / long press / hover "+") */
   onAddRelative?: (personId: string, kind: RelativeKind) => void
+  /** editor only: open a file picker for the person's photo / accept a dropped image */
+  onPickPhoto?: (personId: string) => void
+  onDropPhoto?: (personId: string, file: File) => void
 }
 
 interface Menu {
@@ -124,17 +154,28 @@ function tidy(
   return out.map((n) => ({ ...n, x: n.x - rootX }))
 }
 
-export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onFocus, photoUrl, ancestorDepth = 4, descendantDepth = 3, onAddRelative }: Props) {
+export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onFocus, photoUrl, ancestorDepth = 4, descendantDepth = 3, onAddRelative, onPickPhoto, onDropPhoto }: Props) {
   const focus = focusId ? project.people[focusId] : undefined
 
+  const fields = project.cardFields ?? defaultCardFields()
+  const showSiblings = fields.siblings
   const nodes = useMemo(() => {
     if (!focus) return []
     const P = project.people
     const anc = tidy(focus, (p) => [p.fatherId, p.motherId].filter((id): id is string => !!id && !!P[id]).map((id) => P[id]), ancestorDepth, -1, 'a')
     const des = tidy(focus, (p) => childrenOf(project, p.id), descendantDepth, 1, 'd').filter((n) => n.key !== 'd0')
     // descendants hang from the focus card that lives in the ancestor layout
-    return [...anc, ...des.map((n) => (n.parentKey === 'd0' ? { ...n, parentKey: 'a0' } : n))]
-  }, [project, focus, ancestorDepth, descendantDepth])
+    const out: Node[] = [...anc, ...des.map((n) => (n.parentKey === 'd0' ? { ...n, parentKey: 'a0' } : n))]
+    if (showSiblings) {
+      // brothers & sisters share the focus row: older to the left, younger to the right
+      const row = siblingsInOrder(project, focus)
+      const at = row.indexOf(focus)
+      row.forEach((x, i) => {
+        if (x.id !== focus.id) out.push({ key: 's' + x.id, person: x, x: i - at, y: 0, parentKey: 'a0', sibling: true })
+      })
+    }
+    return out
+  }, [project, focus, ancestorDepth, descendantDepth, showSiblings])
 
   // ---- pan & zoom (mouse + touch + pinch) ----
   const box = useRef<HTMLDivElement>(null)
@@ -255,7 +296,6 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
       </div>
     )
 
-  const fields = project.cardFields ?? defaultCardFields()
   const CARD_H = cardHeight(fields)
   const ROW = CARD_H + 54
   const px = (n: Node) => n.x * (CARD_W + GAP_X)
@@ -383,6 +423,12 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
           {nodes.map((n) => {
             const parent = n.parentKey ? byKey.get(n.parentKey) : undefined
             if (!parent) return null
+            if (n.sibling) {
+              // from the parents' bar above the focus card down to the sibling
+              const yTop = py(n) - CARD_H / 2
+              const ym = yTop - (ROW - CARD_H) / 2
+              return <path key={n.key} d={`M${px(parent)},${ym} H${px(n)} V${yTop}`} />
+            }
             const [a, b] = n.y < parent.y ? [n, parent] : [parent, n] // a above b
             const x1 = px(a), y1 = py(a) + CARD_H / 2
             const x2 = px(b), y2 = py(b) - CARD_H / 2
@@ -412,6 +458,27 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
                   : undefined
               }
               data-pid={p.id}
+              onDragOver={
+                onDropPhoto
+                  ? (e) => {
+                      if ([...e.dataTransfer.items].some((i) => i.kind === 'file')) {
+                        e.preventDefault()
+                        e.currentTarget.classList.add('drop')
+                      }
+                    }
+                  : undefined
+              }
+              onDragLeave={onDropPhoto ? (e) => e.currentTarget.classList.remove('drop') : undefined}
+              onDrop={
+                onDropPhoto
+                  ? (e) => {
+                      e.preventDefault()
+                      e.currentTarget.classList.remove('drop')
+                      const f = e.dataTransfer.files?.[0]
+                      if (f) onDropPhoto(p.id, f)
+                    }
+                  : undefined
+              }
               title={t(onAddRelative ? 'tree.dblclickEdit' : 'tree.dblclick')}
             >
               {onAddRelative && (
@@ -474,6 +541,18 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
             )
           })}
           <div className="tree-menu-sep" />
+          {onPickPhoto && (
+            <button
+              role="menuitem"
+              onClick={() => {
+                setMenu(null)
+                onPickPhoto(menu.personId)
+              }}
+            >
+              <span className="tm-icon">📷</span>
+              {t('ctx.photo')}
+            </button>
+          )}
           <button
             role="menuitem"
             onClick={() => {

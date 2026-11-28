@@ -26,6 +26,10 @@ self-contained mini-website that opens offline in any browser.
   the ⚙️ dialog chooses what cards show (places, residence, social estate, religion,
   occupation, maiden name, second spelling, spouse, photo, status, documents). The
   choice is stored in the project and carried into the mini-site.
+- Brothers and sisters (full and half) are shown on the central person's row, ordered by
+  birth (can be switched off in ⚙️).
+- Person photo: the circle in the editor, the card context menu, or drag an image onto a
+  tree card; without a photo the card shows the initial.
 - Every field is optional — real research is full of unknowns.
 
 ## Development

@@ -34,6 +34,8 @@ export function App() {
   const [urls, setUrls] = useState<Record<string, string>>({})
   const fileInput = useRef<HTMLInputElement>(null)
   const gedInput = useRef<HTMLInputElement>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const photoFor = useRef<string | null>(null)
   useEffect(() => {
     document.title = t('app.title')
     // the built-in default project title follows the UI language until the user renames it
@@ -132,6 +134,29 @@ export function App() {
     }
   }
 
+  /** Store an image as a 'photo' document of the person and show it on the tree card. */
+  const setPhoto = async (personId: string, f: File) => {
+    if (!f.type.startsWith('image/')) {
+      toast('error', t('photo.notImage'))
+      return
+    }
+    try {
+      const m: DocMeta = { ...makeDoc(personId, f), kind: 'photo', title: t('photo.title') }
+      await putFile(m.id, f)
+      update((p) => ({
+        ...p,
+        docs: { ...p.docs, [m.id]: m },
+        people: p.people[personId] ? { ...p.people, [personId]: { ...p.people[personId], photoDocId: m.id } } : p.people,
+      }))
+    } catch (e) {
+      fail(e)
+    }
+  }
+  const pickPhoto = (personId: string) => {
+    photoFor.current = personId
+    photoInput.current?.click()
+  }
+
   const removeDoc = async (docId: string) => {
     await deleteFile(docId).catch(fail)
     setUrls((prev) => {
@@ -212,6 +237,17 @@ export function App() {
           <span className="sep" />
           <IconButton icon="🌳" label={t('menu.demo')} onClick={() => confirm(t('confirm.demo')) && reset(demoProject())} />
           <IconButton icon="🆕" label={t('menu.newTip')} onClick={() => confirm(t('confirm.new')) && reset(emptyProject())} />
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f && photoFor.current) setPhoto(photoFor.current, f)
+            }}
+          />
           <input
             ref={gedInput}
             type="file"
@@ -309,6 +345,8 @@ export function App() {
             onSelect={setSelectedId}
             onFocus={focus}
             photoUrl={(id) => urls[id]}
+            onPickPhoto={pickPhoto}
+            onDropPhoto={setPhoto}
             onAddRelative={(pid, kind) => {
               const nid = newId('p')
               update((pr) => addRelative(pr, pid, kind, nid).project)
@@ -329,6 +367,7 @@ export function App() {
               onClose={() => setSelectedId(null)}
               docUrl={(d) => urls[d.id]}
               addFiles={addFiles}
+              onPickPhoto={pickPhoto}
               removeDoc={removeDoc}
             />
           </aside>

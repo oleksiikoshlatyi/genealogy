@@ -16,6 +16,7 @@ interface Props {
   onClose: () => void
   docUrl: (d: DocMeta) => string | undefined
   addFiles: (personId: string, files: FileList) => void
+  onPickPhoto: (personId: string) => void
   removeDoc: (docId: string) => void
 }
 
@@ -126,7 +127,7 @@ function SourcePicker({ project, doc, update, setDoc }: { project: Project; doc:
   )
 }
 
-export function PersonEditor({ project, person, update, onPick, onFocus, onClose, docUrl, addFiles, removeDoc }: Props) {
+export function PersonEditor({ project, person, update, onPick, onFocus, onClose, docUrl, addFiles, removeDoc, onPickPhoto }: Props) {
   const id = person.id
   const set = (patch: Partial<Person>) => update((pr) => ({ ...pr, people: { ...pr.people, [id]: { ...pr.people[id], ...patch } } }))
   const setEv = (k: 'birth' | 'baptism' | 'death', f: 'date' | 'place', v: string) => {
@@ -199,6 +200,24 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
         <div className="editor-actions-right">
           <IconButton icon="🗑️" label={t('p.delete')} className="danger" tipAlign="right" onClick={remove} />
           <IconButton icon="✕" label={t('p.close')} className="close-btn" tipAlign="right" onClick={onClose} />
+        </div>
+      </div>
+
+      <div className="photo-row">
+        <button className="photo-circle" aria-label={t(person.photoDocId ? 'photo.change' : 'photo.add')} title={t(person.photoDocId ? 'photo.change' : 'photo.add')} onClick={() => onPickPhoto(id)}>
+          {(() => {
+            const d = person.photoDocId ? project.docs[person.photoDocId] : undefined
+            const url = d ? docUrl(d) : undefined
+            return url ? <img src={url} alt="" /> : <span>{(person.firstName || person.lastName || '?')[0]}</span>
+          })()}
+        </button>
+        <div className="photo-actions">
+          <button onClick={() => onPickPhoto(id)}>{t(person.photoDocId ? 'photo.change' : 'photo.add')}</button>
+          {person.photoDocId && (
+            <button className="ghost" onClick={() => set({ photoDocId: null })}>
+              {t('photo.remove')}
+            </button>
+          )}
         </div>
       </div>
 

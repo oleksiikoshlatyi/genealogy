@@ -116,6 +116,7 @@ export type CardFieldKey =
   | 'spouse'
   | 'status'
   | 'docs'
+  | 'siblings'
 export type CardFields = Record<CardFieldKey, boolean>
 
 /** Settings dialog groups, in display order. */
@@ -124,6 +125,7 @@ export const CARD_FIELD_GROUPS: { group: string; keys: CardFieldKey[] }[] = [
   { group: 'cf.gEvents', keys: ['birthDate', 'birthPlace', 'deathDate', 'deathPlace'] },
   { group: 'cf.gFacts', keys: ['residence', 'estate', 'religion', 'occupation'] },
   { group: 'cf.gOther', keys: ['spouse', 'photo', 'status', 'docs'] },
+  { group: 'cf.gTree', keys: ['siblings'] },
 ]
 
 export const defaultCardFields = (): CardFields => ({
@@ -141,6 +143,7 @@ export const defaultCardFields = (): CardFields => ({
   spouse: true,
   status: true,
   docs: true,
+  siblings: true,
 })
 
 export const emptyEvent = (): LifeEvent => ({ date: '', place: '' })
