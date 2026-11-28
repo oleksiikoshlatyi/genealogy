@@ -84,12 +84,17 @@ function cardHeight(f: CardFields): number {
   return Math.max(72, 26 + 31 + rows * 15)
 }
 
+/** On the card a place is shortened to its first part (settlement); the full address shows on hover. */
+const shortPlace = (s: string) => s.split(',')[0].trim()
+
 interface CardLine {
   key: string
   sym?: string
   text: string
   title: string
   cls?: string
+  /** card shows a shortened text — the popover has more */
+  more?: boolean
 }
 
 function cardLines(p: Person, f: CardFields, project: Project, isFocus: boolean): CardLine[] {
@@ -107,16 +112,24 @@ function cardLines(p: Person, f: CardFields, project: Project, isFocus: boolean)
     // birth falls back to baptism when nothing is known about the birth itself
     const useBapt = !p.birth.date.trim() && !p.birth.place.trim() && !!(p.baptism.date.trim() || p.baptism.place.trim())
     const ev = useBapt ? p.baptism : p.birth
-    const s = [f.birthDate ? displayDate(ev.date) : '', f.birthPlace ? ev.place.trim() : ''].filter(Boolean).join(', ')
-    if (s) out.push({ key: 'birth', sym: useBapt ? '≈' : '*', text: s, title: `${t(useBapt ? 'p.baptism' : 'p.birth')}: ${s}` })
+    const d = f.birthDate ? displayDate(ev.date) : ''
+    const pl = f.birthPlace ? ev.place.trim() : ''
+    const s = [d, shortPlace(pl)].filter(Boolean).join(', ')
+    const full = [d, pl].filter(Boolean).join(', ')
+    if (s) out.push({ key: 'birth', sym: useBapt ? '≈' : '*', text: s, title: `${t(useBapt ? 'p.baptism' : 'p.birth')}: ${full}`, more: full !== s })
   }
   if (f.deathDate || f.deathPlace) {
-    const s = [f.deathDate ? displayDate(p.death.date) : '', f.deathPlace ? p.death.place.trim() : ''].filter(Boolean).join(', ')
-    if (s) out.push({ key: 'death', sym: '†', text: s, title: `${t('p.death')}: ${s}` })
+    const d = f.deathDate ? displayDate(p.death.date) : ''
+    const pl = f.deathPlace ? p.death.place.trim() : ''
+    const s = [d, shortPlace(pl)].filter(Boolean).join(', ')
+    const full = [d, pl].filter(Boolean).join(', ')
+    if (s) out.push({ key: 'death', sym: '†', text: s, title: `${t('p.death')}: ${full}`, more: full !== s })
   }
   for (const k of ['residence', 'estate', 'religion', 'occupation'] as const) {
     const v = f[k] ? p[k].trim() : ''
-    if (v) out.push({ key: k, sym: t('card.' + k), text: v, title: `${t('p.' + k)}: ${v}` })
+    if (!v) continue
+    const text = k === 'residence' ? shortPlace(v) : v
+    out.push({ key: k, sym: t('card.' + k), text, title: `${t('p.' + k)}: ${v}`, more: text !== v })
   }
   if (f.spouse && isFocus) {
     const s = p.spouseIds.map((id) => project.people[id]).filter(Boolean).map((x) => fullName(x)).join(', ')
@@ -530,7 +543,7 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
                 {lines.map((l, i) => (
                   <div
                     key={l.key}
-                    className={`card-line ${l.cls ?? ''} ${i === lines.length - 1 ? 'last' : ''}`}
+                    className={`card-line ${l.cls ?? ''} ${l.more ? 'more' : ''} ${i === lines.length - 1 ? 'last' : ''}`}
                     onMouseEnter={(e) => showTip(e, l.title)}
                     onMouseLeave={() => setTip(null)}
                   >
