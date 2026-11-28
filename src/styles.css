@@ -307,3 +307,9 @@ a { color: var(--accent); }
 .photo-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .photo-actions button { font-size: 13px; padding: 5px 10px; }
 .card.drop { outline: 2px dashed var(--accent); outline-offset: 2px; }
+
+/* hover the name on a card to see the other spelling */
+.card-name .nm-other { display: none; }
+.card-name.has-other .nm-main { text-decoration: underline dotted var(--line-strong); text-underline-offset: 3px; }
+.card-name.has-other:hover .nm-main { display: none; }
+.card-name.has-other:hover .nm-other { display: inline; color: var(--accent); }

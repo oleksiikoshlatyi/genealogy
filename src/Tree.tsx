@@ -499,7 +499,19 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
               {fields.photo &&
                 (photo ? <img src={photo} alt="" /> : <div className="avatar">{(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}</div>)}
               <div className="card-body">
-                <div className={`card-name ${docCount > 0 ? 'has-docs' : ''}`}>{fullName(p)}</div>
+                {(() => {
+                  // hovering the name swaps it with the other spelling (original <-> alternative)
+                  const o = otherForm(p)
+                  const other = o ? joinName(o) : ''
+                  const main = fullName(p)
+                  const swap = !!other && other !== main
+                  return (
+                    <div className={`card-name ${docCount > 0 ? 'has-docs' : ''} ${swap ? 'has-other' : ''}`}>
+                      <span className="nm-main">{main}</span>
+                      {swap && <span className="nm-other">{other}</span>}
+                    </div>
+                  )
+                })()}
                 {lines.map((l, i) => (
                   <div key={l.key} className={`card-line ${l.cls ?? ''} ${i === lines.length - 1 ? 'last' : ''}`} title={l.title}>
                     {l.sym && <span className="card-sym">{l.sym}</span>}
