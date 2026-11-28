@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { childrenOf, fullName, lifeStatus, shownForm, years, type Person, type Project } from './types'
 import { t } from './i18n'
 import { LifeHeart, statusLabel } from './PersonView'
+import { canAddRelative, type RelativeKind } from './relatives'
 
 const CARD_W = 224
 const CARD_H = 92
@@ -26,7 +27,26 @@ interface Props {
   photoUrl: (docId: string) => string | undefined
   ancestorDepth?: number
   descendantDepth?: number
+  /** editor only: enables the card context menu (right click / long press / hover "+") */
+  onAddRelative?: (personId: string, kind: RelativeKind) => void
 }
+
+interface Menu {
+  personId: string
+  x: number
+  y: number
+}
+
+const MENU_ITEMS: { kind: RelativeKind; icon: string; label: string }[] = [
+  { kind: 'father', icon: '👨', label: 'ctx.addFather' },
+  { kind: 'mother', icon: '👩', label: 'ctx.addMother' },
+  { kind: 'spouse', icon: '💍', label: 'ctx.addSpouse' },
+  { kind: 'son', icon: '👦', label: 'ctx.addSon' },
+  { kind: 'daughter', icon: '👧', label: 'ctx.addDaughter' },
+  { kind: 'brother', icon: '🧑', label: 'ctx.addBrother' },
+  { kind: 'sister', icon: '👱‍♀️', label: 'ctx.addSister' },
+]
+const MENU_W = 232
 
 /** Classic tidy layout: leaves get consecutive slots, parents sit over the middle of their kids. */
 function tidy(
@@ -57,7 +77,7 @@ function tidy(
   return out.map((n) => ({ ...n, x: n.x - rootX }))
 }
 
-export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onFocus, photoUrl, ancestorDepth = 4, descendantDepth = 3 }: Props) {
+export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onFocus, photoUrl, ancestorDepth = 4, descendantDepth = 3, onAddRelative }: Props) {
   const focus = focusId ? project.people[focusId] : undefined
 
   const nodes = useMemo(() => {
@@ -79,6 +99,42 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
   const pinch = useRef<{ dist: number; midX: number; midY: number; vx: number; vy: number; vk: number } | null>(null)
   const suppressClick = useRef(false)
   const sizeRef = useRef<{ w: number; h: number } | null>(null)
+
+  // ---- card context menu ----
+  const [menu, setMenu] = useState<Menu | null>(null)
+  const longPress = useRef<number | null>(null)
+  const cancelLongPress = () => {
+    if (longPress.current !== null) window.clearTimeout(longPress.current)
+    longPress.current = null
+  }
+  const openMenu = (personId: string, clientX: number, clientY: number) => {
+    const el = box.current
+    if (!el || !onAddRelative) return
+    const r = el.getBoundingClientRect()
+    const menuH = 340
+    const x = Math.max(8, Math.min(clientX - r.left, r.width - MENU_W - 8))
+    const y = Math.max(8, Math.min(clientY - r.top, r.height - menuH - 8))
+    setMenu({ personId, x, y })
+  }
+  useEffect(() => {
+    if (!menu) return
+    const close = (e: Event) => {
+      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return
+      if (e.type === 'pointerdown' && (e.target as HTMLElement)?.closest('.tree-menu')) return
+      setMenu(null)
+    }
+    window.addEventListener('pointerdown', close, true)
+    window.addEventListener('keydown', close)
+    window.addEventListener('resize', close)
+    window.addEventListener('wheel', close, true)
+    return () => {
+      window.removeEventListener('pointerdown', close, true)
+      window.removeEventListener('keydown', close)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('wheel', close, true)
+    }
+  }, [menu])
+  useEffect(() => setMenu(null), [focusId])
 
   useEffect(() => {
     const el = box.current
@@ -170,6 +226,7 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
   }
 
   const endPointer = (e: React.PointerEvent) => {
+    cancelLongPress()
     pointers.current.delete(e.pointerId)
     if (pointers.current.size < 2) pinch.current = null
     if (pointers.current.size === 1) {
@@ -192,9 +249,26 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
       className="tree"
       ref={box}
       onPointerDown={(e) => {
-        if ((e.target as HTMLElement).closest('.tree-zoom')) return
+        if ((e.target as HTMLElement).closest('.tree-zoom, .tree-menu, .card-add')) return
+        cancelLongPress()
+        const cardEl = (e.target as HTMLElement).closest<HTMLElement>('.card')
+        if (onAddRelative && e.pointerType !== 'mouse' && cardEl?.dataset.pid) {
+          const pid = cardEl.dataset.pid, cx = e.clientX, cy = e.clientY
+          longPress.current = window.setTimeout(() => {
+            longPress.current = null
+            if (drag.current?.moved || pointers.current.size !== 1) return
+            drag.current = null
+            pointers.current.clear()
+            suppressClick.current = true
+            setTimeout(() => {
+              suppressClick.current = false
+            }, 400)
+            openMenu(pid, cx, cy)
+          }, 550)
+        }
         pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
         if (pointers.current.size === 2) {
+          cancelLongPress()
           startPinch()
         } else if (pointers.current.size === 1) {
           const v = viewRef.current
@@ -223,6 +297,7 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
           const dy = e.clientY - d.y
           if (!d.moved && Math.hypot(dx, dy) > 6) {
             d.moved = true
+            cancelLongPress()
             try {
               ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
             } catch {
@@ -279,8 +354,32 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
               style={{ left: px(n) - CARD_W / 2, top: py(n) - CARD_H / 2, width: CARD_W, height: CARD_H }}
               onClick={() => !suppressClick.current && onSelect(p.id)}
               onDoubleClick={() => !suppressClick.current && onFocus(p.id)}
-              title={t('tree.dblclick')}
+              onContextMenu={
+                onAddRelative
+                  ? (e) => {
+                      e.preventDefault()
+                      openMenu(p.id, e.clientX, e.clientY)
+                    }
+                  : undefined
+              }
+              data-pid={p.id}
+              title={t(onAddRelative ? 'tree.dblclickEdit' : 'tree.dblclick')}
             >
+              {onAddRelative && (
+                <button
+                  className="card-add"
+                  aria-label={t('ctx.more')}
+                  title={t('ctx.more')}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                    openMenu(p.id, r.left, r.bottom + 4)
+                  }}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                >
+                  +
+                </button>
+              )}
               {photo ? <img src={photo} alt="" /> : <div className="avatar">{(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}</div>}
               <div className="card-body">
                 <div className={`card-name ${docCount > 0 ? 'has-docs' : ''}`}>{fullName(p)}</div>
@@ -297,6 +396,54 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
           )
         })}
       </div>
+      {menu && onAddRelative && project.people[menu.personId] && (
+        <div className="tree-menu" role="menu" style={{ left: menu.x, top: menu.y, width: MENU_W }} onContextMenu={(e) => e.preventDefault()}>
+          <div className="tree-menu-title">{fullName(project.people[menu.personId])}</div>
+          {MENU_ITEMS.filter((it) => it.kind !== 'father' && it.kind !== 'mother' ? true : canAddRelative(project.people[menu.personId], it.kind)).map((it) => {
+            const ok = canAddRelative(project.people[menu.personId], it.kind)
+            return (
+              <button
+                key={it.kind}
+                role="menuitem"
+                aria-disabled={!ok}
+                className={ok ? undefined : 'off'}
+                title={ok ? undefined : t('ctx.siblingNeedsParent')}
+                onClick={() => {
+                  if (!ok) return
+                  setMenu(null)
+                  onAddRelative(menu.personId, it.kind)
+                }}
+              >
+                <span className="tm-icon">{it.icon}</span>
+                {t(it.label)}
+              </button>
+            )
+          })}
+          <div className="tree-menu-sep" />
+          <button
+            role="menuitem"
+            onClick={() => {
+              setMenu(null)
+              onSelect(menu.personId)
+            }}
+          >
+            <span className="tm-icon">✏️</span>
+            {t('ctx.open')}
+          </button>
+          {menu.personId !== focusId && (
+            <button
+              role="menuitem"
+              onClick={() => {
+                setMenu(null)
+                onFocus(menu.personId)
+              }}
+            >
+              <span className="tm-icon">🌳</span>
+              {t('p.focus')}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

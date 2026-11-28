@@ -6,7 +6,8 @@ import { exportSite, safeName } from './exporter'
 import { demoProject } from './demo'
 import { exportGedcom, importGedcom } from './gedcom'
 import { decodeGedcom } from './encoding'
-import { emptyProject, fullName, newPerson, searchText, years, type DocMeta, type Project } from './types'
+import { addRelative } from './relatives'
+import { emptyProject, fullName, newId, newPerson, searchText, years, type DocMeta, type Project } from './types'
 import { DEFAULT_TITLES, t, useLang } from './i18n'
 import { useNameMode } from './names'
 import { NameSwitch } from './NameSwitch'
@@ -298,6 +299,11 @@ export function App() {
             onSelect={setSelectedId}
             onFocus={focus}
             photoUrl={(id) => urls[id]}
+            onAddRelative={(pid, kind) => {
+              const nid = newId('p')
+              update((pr) => addRelative(pr, pid, kind, nid).project)
+              setSelectedId(nid)
+            }}
           />
         </section>
 

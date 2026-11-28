@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { childrenOf, emptyName, fullName, lifeStatus, newId, newPerson, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type LifeStatus, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
+import { addRelative as addRelativeTo, type RelativeKind } from './relatives'
+import { childrenOf, fullName, lifeStatus, newId, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type LifeStatus, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
 import { t } from './i18n'
 import { DocThumb, LifeHeart, PersonLink } from './PersonView'
 import { IconButton } from './IconButton'
@@ -137,37 +138,10 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
   const [linkSpouse, setLinkSpouse] = useState(false)
   const setAlt = (patch: Partial<NameForm>) => set({ alt: { ...person.alt, ...patch } })
 
-  const addRelative = (kind: 'father' | 'mother' | 'spouse' | 'child') => {
-    const inherit = kind === 'father' || kind === 'child' ? person.sex === 'M' || kind === 'father' : false
-    const lastName = inherit ? person.lastName : ''
-    const np = newPerson({
-      nameLang: person.nameLang,
-      alt: { ...emptyName(), lastName: inherit ? person.alt.lastName : '', lang: person.alt.lang },
-      sex: kind === 'father' ? 'M' : kind === 'mother' ? 'F' : kind === 'spouse' ? (person.sex === 'M' ? 'F' : person.sex === 'F' ? 'M' : 'U') : 'U',
-      lastName,
-    })
-    update((pr) => {
-      const people = { ...pr.people, [np.id]: np }
-      const me = { ...people[id] }
-      if (kind === 'father') me.fatherId = np.id
-      if (kind === 'mother') me.motherId = np.id
-      if (kind === 'spouse') {
-        me.spouseIds = [...me.spouseIds, np.id]
-        np.spouseIds = [id]
-      }
-      if (kind === 'child') {
-        if (me.sex === 'F') np.motherId = id
-        else np.fatherId = id
-        const sp = me.spouseIds[0]
-        if (sp && people[sp]) {
-          if (me.sex === 'F') np.fatherId = sp
-          else np.motherId = sp
-        }
-      }
-      people[id] = me
-      return { ...pr, people }
-    })
-    onPick(np.id)
+  const addRelative = (kind: RelativeKind) => {
+    const nid = newId('p')
+    update((pr) => addRelativeTo(pr, id, kind, nid).project)
+    onPick(nid)
   }
 
   const linkSpouseTo = (other: string | null) => {

@@ -20,6 +20,8 @@ self-contained mini-website that opens offline in any browser.
 - GEDCOM import detects the file encoding (UTF-8/UTF-16, Windows-1251/1250/1252,
   KOI8-R, CP866, ANSEL), so trees exported by older programs keep Cyrillic and
   accented names intact.
+- Quick add from the tree: right-click a card (long-press on touch, or the “+” that
+  appears on hover) to add a father, mother, spouse, son, daughter, brother or sister.
 - Every field is optional — real research is full of unknowns.
 
 ## Development
