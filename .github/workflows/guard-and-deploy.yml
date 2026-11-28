@@ -32,7 +32,7 @@ jobs:
 
   deploy:
     needs: guard
-    if: github.event_name != 'pull_request' && hashFiles('package.json') != ''
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
