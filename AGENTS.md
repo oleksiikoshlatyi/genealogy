@@ -17,6 +17,7 @@
 | `vocab.ts` | Type-ahead suggestions for estate / religion (standard lists per UI language + values used in the project) |
 | `types.ts` marriages | `Project.marriages` keyed by `marriageKey(a,b)`: date, place, divorceDate; GEDCOM FAM MARR/DIV |
 | `report.ts`, `ReportDialog.tsx` | Proof-of-descent report: `ancestorsOf` (Ahnentafel numbers), `directLine`, `buildReport` (HTML + appendix list + gaps) |
+| `gps.ts` | Genealogical Proof Standard: `checkPerson` date-plausibility checks, proof statuses; doc fields `sourceType`/`info`/`evidence`, `Person.parentsProof` |
 | `relatives.ts` | `addRelative` / `canAddRelative` — creating a linked relative (used by the side editor and the tree context menu) |
 | `CardSettings.tsx` | Dialog with checkboxes for `Project.cardFields` (what tree cards show; defaults in `defaultCardFields`) |
 | `i18n.ts` | EN/RU/UK dictionaries (+ `i18n/*.json`: PL, SK, HU, RO, BE; fallback EN), `t(key, vars)`, `useLang`; Russian is the fallback |

@@ -34,6 +34,10 @@ self-contained mini-website that opens offline in any browser.
 - 📜 Proof of descent: pick applicant and ancestor → printable report (direct-line chart,
   generation-by-generation facts and evidence with numbered appendices, parent-link proof,
   name spellings, list of gaps) or a ZIP with the report and appendix files.
+- Genealogical Proof Standard helpers: evidence classification per document (original /
+  derivative / authored; primary / secondary information; direct / indirect / negative
+  evidence), parentage proof status with written reasoning, automatic date-plausibility
+  checks (⚠ on cards, in the editor and in the report).
 - Every field is optional — real research is full of unknowns.
 
 ## Development

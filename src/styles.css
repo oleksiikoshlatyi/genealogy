@@ -350,3 +350,23 @@ a { color: var(--accent); }
 .marriage-grid input { font-size: 12px; padding: 4px 6px; min-width: 0; width: 100%; }
 .pv-marriage { color: var(--muted); font-size: 12px; }
 .warn-text { color: var(--danger); font-size: 13px; }
+
+/* GPS: evidence classification, proof status, issues */
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.gps-class { grid-template-columns: 1fr; gap: 2px; margin-bottom: 8px; }
+.gps-class .field { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: 6px; margin: 0; }
+.gps-class .field span { font-size: 11.5px; }
+.gps-class select { font-size: 12px; width: 100%; padding: 3px 4px; }
+.proof-box { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; margin-bottom: 10px; background: var(--bg); }
+.proof-label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+.proof-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+.proof-seg button { font-size: 12px; padding: 4px 4px; }
+.proof-seg button.on.proof-proven { background: #e5f0ec; border-color: var(--accent); color: var(--accent); }
+.proof-seg button.on.proof-probable { background: #eef3e2; border-color: #7a9a3a; color: #4f6a1d; }
+.proof-seg button.on.proof-possible { background: #fbf3df; border-color: #c49a2c; color: #7d5e0f; }
+.proof-seg button.on.proof-disproven { background: #fbeeeb; border-color: var(--danger); color: var(--danger); }
+.proof-box textarea { width: 100%; font: inherit; font-size: 13px; }
+.gps-issues { background: #fdf6e3; border: 1px solid #ecd9a0; border-radius: var(--radius); padding: 8px 10px; margin-bottom: 12px; font-size: 13px; }
+.gps-issues ul { margin: 4px 0 0; padding-left: 18px; }
+.card-warn { position: absolute; left: 6px; top: 3px; font-size: 11px; line-height: 1; cursor: help; z-index: 2; }
+

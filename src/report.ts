@@ -2,6 +2,7 @@
 // generation, with the evidence documents (numbered appendices), the parent–child link proof,
 // name variants and a list of gaps. Printable HTML (open → print to PDF) or ZIP with the files.
 import { t } from './i18n'
+import { checkPerson } from './gps'
 import {
   displayDate,
   fullName,
@@ -126,6 +127,8 @@ export function buildReport(project: Project, line: LineStep[], imgSrc: (a: Appe
     if (child && !docsOf(child.id).some(isBirthDoc)) gaps.push(t('rep.gap.link', { g, g2: g + 1, child: fullName(child) }))
     return { s, p, g, child, partner, all }
   })
+  // GPS: conflicts / implausible dates of people in the line
+  const conflicts = line.flatMap((s) => checkPerson(project, s.person)).map((x) => x.text)
 
   const cite = (d: DocMeta) => {
     const src = d.sourceId ? project.sources?.[d.sourceId] : undefined
@@ -140,8 +143,10 @@ export function buildReport(project: Project, line: LineStep[], imgSrc: (a: Appe
       .map((x) => esc(String(x)))
       .join('; ')
   }
+  const klass = (d: DocMeta) =>
+    [d.sourceType && t('gps.st.' + d.sourceType), d.info && t('gps.in.' + d.info), d.evidence && t('gps.ev.' + d.evidence)].filter(Boolean).join(', ')
   const docLine = (d: DocMeta) =>
-    `<li><b>${esc(t('rep.app'))} ${appOf.get(d.id)}</b> — ${esc(t('doc.kind.' + d.kind))}: ${esc(d.title || d.fileName)}${cite(d) ? `<br><span class="cite">${cite(d)}</span>` : ''}</li>`
+    `<li><b>${esc(t('rep.app'))} ${appOf.get(d.id)}</b> — ${esc(t('doc.kind.' + d.kind))}: ${esc(d.title || d.fileName)}${klass(d) ? ` <span class="cls">[${esc(klass(d))}]</span>` : ''}${cite(d) ? `<br><span class="cite">${cite(d)}</span>` : ''}</li>`
 
   const applicant = line[line.length - 1].person
   const ancestor = line[0].person
@@ -166,9 +171,12 @@ export function buildReport(project: Project, line: LineStep[], imgSrc: (a: Appe
       const parents = [p.fatherId && P[p.fatherId], p.motherId && P[p.motherId]].filter(Boolean).map((x) => esc(fullName(x as Person))).join(', ')
       const m = partner ? marriageLine(getMarriage(project, p.id, partner.id)) : ''
       const linkDocs = child ? docsOf(child.id).filter(isBirthDoc) : []
+      const proof = child?.parentsProof
       const link = child
         ? `<p class="${linkDocs.length ? 'ok' : 'warn'}">${esc(t('rep.linkTo', { g2: g + 1, child: fullName(child) }))}: ${
             linkDocs.length ? linkDocs.map((d) => `${esc(t('rep.app'))} ${appOf.get(d.id)}`).join(', ') : esc(t('rep.linkMissing'))
+          }${proof?.status ? `<br><b>${esc(t('gps.proof'))}:</b> ${esc(t('gps.ps.' + proof.status))}` : ''}${
+            proof?.note ? `<br><span class="cite">${esc(t('gps.reasoning'))}: ${esc(proof.note)}</span>` : ''
           }</p>`
         : ''
       return `
@@ -227,7 +235,7 @@ export function buildReport(project: Project, line: LineStep[], imgSrc: (a: Appe
   .gen { font-size: 9pt; color: #666; } .nm { font-weight: 700; } .ev { font-size: 9.5pt; color: #444; } .arrow { font-size: 14pt; color: #999; line-height: 1.2; }
   .ok { color: #2f6f5e; } .warn { color: #a5402d; } ul.docs { margin: 0; padding-left: 18px; } ul.docs li { margin: 3px 0; }
   .gen-sec { break-inside: avoid; } .app { break-before: page; } .app img { max-width: 100%; max-height: 230mm; border: 1px solid #ddd; margin-top: 6px; }
-  .tr { white-space: pre-wrap; font-size: 10pt; background: #f6f6f3; padding: 6px; } .note { font-size: 9pt; color: #666; border-left: 3px solid #ddd; padding-left: 8px; }
+  .tr { white-space: pre-wrap; font-size: 10pt; background: #f6f6f3; padding: 6px; } .cls { color: #555; font-size: 9pt; } .note { font-size: 9pt; color: #666; border-left: 3px solid #ddd; padding-left: 8px; }
   .printbar { position: sticky; top: 0; background: #fff; padding: 8px 0; border-bottom: 1px solid #eee; margin-bottom: 10px; } @media print { .printbar { display: none; } }
 </style></head><body>
 <div class="printbar"><button onclick="window.print()">🖨 ${esc(t('rep.print'))}</button></div>
@@ -246,7 +254,9 @@ export function buildReport(project: Project, line: LineStep[], imgSrc: (a: Appe
 <table><tr><th>${esc(t('name.orig'))}</th><th>${esc(t('name.alt'))}</th><th>${esc(t('p.maidenName'))}</th><th>${esc(t('p.altNames'))}</th></tr>${variants}</table>
 <h2>4. ${esc(t('rep.gaps'))}</h2>
 ${gaps.length ? `<ul>${gaps.map((g) => `<li class="warn">⚠ ${esc(g)}</li>`).join('')}</ul>` : `<p class="ok">✓ ${esc(t('rep.noGaps'))}</p>`}
-<h2>5. ${esc(t('rep.appendix'))}</h2>
+<h2>5. ${esc(t('gps.conflicts'))}</h2>
+${conflicts.length ? `<ul>${conflicts.map((c) => `<li class="warn">⚠ ${esc(c)}</li>`).join('')}</ul>` : `<p class="ok">✓ ${esc(t('gps.noConflicts'))}</p>`}
+<h2>6. ${esc(t('rep.appendix'))}</h2>
 ${appendix.length ? `<ol>${appendix.map((a) => `<li>${esc(t('doc.kind.' + a.doc.kind))} — ${esc(a.doc.title || a.doc.fileName)} <span class="cite">(${esc(a.file)})</span></li>`).join('')}</ol>${app}` : `<p class="muted">${esc(t('rep.noAppendix'))}</p>`}
 </body></html>`
   return { html, appendix, gaps }

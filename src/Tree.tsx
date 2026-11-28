@@ -4,6 +4,7 @@ import { childrenOf, defaultCardFields, displayDate, fullName, joinName, lifeSta
 import { t } from './i18n'
 import { LifeHeart, statusLabel } from './PersonView'
 import { canAddRelative, type RelativeKind } from './relatives'
+import { checkPerson } from './gps'
 
 const CARD_W = 248
 const GAP_X = 22
@@ -569,6 +570,17 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
                 ))}
               </div>
               {docCount > 0 && <div className="card-docs" title={t('tree.docs')}>📎{docCount}</div>}
+              {(() => {
+                // GPS plausibility warnings (editor and mini-site alike)
+                const iss = checkPerson(project, p)
+                if (!iss.length) return null
+                const text = `${t('gps.issuesTitle')}: ` + iss.map((x) => x.text).join(' · ')
+                return (
+                  <span className="card-warn" aria-label={text} onMouseEnter={(e) => showTip(e, text)} onMouseLeave={() => setTip(null)}>
+                    ⚠️
+                  </span>
+                )
+              })()}
               {st !== 'unknown' && (
                 <div className="card-life" data-tip={statusLabel(p)} data-tip-align="right" aria-label={statusLabel(p)}>
                   <LifeHeart status={st} size={14} />

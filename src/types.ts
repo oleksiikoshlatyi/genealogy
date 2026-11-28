@@ -43,6 +43,8 @@ export interface Person {
   motherId: string | null
   spouseIds: string[]
   photoDocId: string | null
+  /** how well the link to the parents is proven (GPS) and the written reasoning */
+  parentsProof?: { status: '' | 'proven' | 'probable' | 'possible' | 'disproven'; note: string }
 }
 
 export type DocKind = 'birth' | 'baptism' | 'marriage' | 'death' | 'census' | 'photo' | 'other'
@@ -58,6 +60,10 @@ export interface DocMeta {
   transcription: string
   sourceId?: string | null // optional link to a Source the evidence was taken from
   sourcePage?: string // where exactly in the source: page, entry no., URL fragment
+  // Genealogical Proof Standard classification (all optional)
+  sourceType?: '' | 'original' | 'derivative' | 'authored' // original record / copy, extract, index / compiled work
+  info?: '' | 'primary' | 'secondary' | 'unknown' // informant had first-hand knowledge?
+  evidence?: '' | 'direct' | 'indirect' | 'negative' // for the parentage question
   fileName: string
   mime: string
   size: number

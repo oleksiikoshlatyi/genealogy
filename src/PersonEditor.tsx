@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { vocabulary } from './vocab'
+import { checkPerson, PROOF_STATUSES } from './gps'
 import { addRelative as addRelativeTo, type RelativeKind } from './relatives'
 import { getMarriage, marriageKey, type Marriage } from './types'
 import { childrenOf, fullName, lifeStatus, newId, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type LifeStatus, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
@@ -214,10 +215,21 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
   }
 
   const docs = Object.values(project.docs).filter((d) => d.personIds.includes(id))
+  const issues = checkPerson(project, person)
   const kids = childrenOf(project, id)
 
   return (
     <div className="editor">
+      {issues.length > 0 && (
+        <div className="gps-issues" role="status">
+          <b>⚠ {t('gps.issuesTitle')}</b>
+          <ul>
+            {issues.map((x, i) => (
+              <li key={i}>{x.text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="editor-actions">
         <button onClick={() => onFocus(id)}>🌳 {t('p.focus')}</button>
         <div className="editor-actions-right">
@@ -323,6 +335,28 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
       <Field label={t('p.notes')} value={person.notes} onChange={(v) => set({ notes: v })} multiline />
 
       <h3>{t('p.family')}</h3>
+      {(person.fatherId || person.motherId) && (
+        <div className="proof-box">
+          <span className="proof-label">{t('gps.proof')}</span>
+          <div className="seg proof-seg">
+            {PROOF_STATUSES.map((st) => (
+              <button
+                key={st}
+                className={`${person.parentsProof?.status === st ? 'on' : ''} proof-${st}`}
+                onClick={() => set({ parentsProof: { note: person.parentsProof?.note ?? '', status: person.parentsProof?.status === st ? '' : st } })}
+              >
+                {t('gps.ps.' + st)}
+              </button>
+            ))}
+          </div>
+          <textarea
+            rows={2}
+            placeholder={t('gps.notePh')}
+            value={person.parentsProof?.note ?? ''}
+            onChange={(e) => set({ parentsProof: { status: person.parentsProof?.status ?? '', note: e.target.value } })}
+          />
+        </div>
+      )}
       <div className="rel">
         <span>{t('p.father')}</span>
         <PersonSelect project={project} value={person.fatherId} exclude={id} sex="M" onChange={(v) => set({ fatherId: v })} />
@@ -423,6 +457,42 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
                 <Field label={t('doc.archive')} value={d.archive} onChange={(v) => setDoc(d.id, { archive: v })} />
               </div>
               <Field label={t('doc.reference')} value={d.reference} onChange={(v) => setDoc(d.id, { reference: v })} />
+              {/* GPS: how strong is this evidence */}
+              <div className="grid3 gps-class" title={t('gps.classHint')}>
+                <label className="field">
+                  <span>{t('gps.sourceType')}</span>
+                  <select value={d.sourceType ?? ''} onChange={(e) => setDoc(d.id, { sourceType: e.target.value as DocMeta['sourceType'] })}>
+                    <option value="">—</option>
+                    {(['original', 'derivative', 'authored'] as const).map((k) => (
+                      <option key={k} value={k}>
+                        {t('gps.st.' + k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{t('gps.info')}</span>
+                  <select value={d.info ?? ''} onChange={(e) => setDoc(d.id, { info: e.target.value as DocMeta['info'] })}>
+                    <option value="">—</option>
+                    {(['primary', 'secondary', 'unknown'] as const).map((k) => (
+                      <option key={k} value={k}>
+                        {t('gps.in.' + k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{t('gps.evidence')}</span>
+                  <select value={d.evidence ?? ''} onChange={(e) => setDoc(d.id, { evidence: e.target.value as DocMeta['evidence'] })}>
+                    <option value="">—</option>
+                    {(['direct', 'indirect', 'negative'] as const).map((k) => (
+                      <option key={k} value={k}>
+                        {t('gps.ev.' + k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
               <Field label={t('doc.url')} value={d.url} onChange={(v) => setDoc(d.id, { url: v })} />
               <SourcePicker project={project} doc={d} update={update} setDoc={setDoc} />
               <Field label={t('doc.transcription')} value={d.transcription} onChange={(v) => setDoc(d.id, { transcription: v })} multiline />
