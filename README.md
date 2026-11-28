@@ -17,6 +17,9 @@ self-contained mini-website that opens offline in any browser.
   when a death date or place is filled) shown as a small heart icon on tree cards.
 - Compact icon toolbar with instant tooltips; responsive layout down to phones,
   touch panning in every direction and pinch-to-zoom on the tree.
+- GEDCOM import detects the file encoding (UTF-8/UTF-16, Windows-1251/1250/1252,
+  KOI8-R, CP866, ANSEL), so trees exported by older programs keep Cyrillic and
+  accented names intact.
 - Every field is optional — real research is full of unknowns.
 
 ## Development

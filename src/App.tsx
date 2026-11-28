@@ -5,6 +5,7 @@ import { clearAll, deleteFile, download, exportProjectZip, getFile, importProjec
 import { exportSite, safeName } from './exporter'
 import { demoProject } from './demo'
 import { exportGedcom, importGedcom } from './gedcom'
+import { decodeGedcom } from './encoding'
 import { emptyProject, fullName, newPerson, searchText, years, type DocMeta, type Project } from './types'
 import { DEFAULT_TITLES, t, useLang } from './i18n'
 import { useNameMode } from './names'
@@ -210,9 +211,15 @@ export function App() {
               e.target.value = ''
               if (f && confirm(t('confirm.gedImport')))
                 run('…', async () => {
-                  const r = importGedcom(await f.text(), f.name.replace(/\.(ged|gedcom)$/i, ''))
+                  const dec = decodeGedcom(await f.arrayBuffer())
+                  const r = importGedcom(dec.text, f.name.replace(/\.(ged|gedcom)$/i, ''))
                   await reset(r.project)
-                  toast('info', t('ged.imported', { p: r.people, f: r.families }) + (r.skippedMedia ? ' ' + t('ged.media', { n: r.skippedMedia }) : ''))
+                  toast(
+                    'info',
+                    t('ged.imported', { p: r.people, f: r.families }) +
+                      (dec.encoding !== 'utf-8' ? ' ' + t('ged.encoding', { e: dec.encoding }) : '') +
+                      (r.skippedMedia ? ' ' + t('ged.media', { n: r.skippedMedia }) : ''),
+                  )
                 })
             }}
           />

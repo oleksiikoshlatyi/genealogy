@@ -235,9 +235,17 @@ export function importGedcom(text: string, title = t('ged.defaultTitle')): GedIm
       return { given, surname }
     }
     const nm = parseName(main)
-    const maiden = names.filter((n) => n !== main).map(parseName).find((x) => x.surname && x.surname !== nm.surname)
+    // "aka" spellings from other programs are alternative spellings, never a maiden name
+    const isAka = (n: GNode) => /^aka$/i.test(childVal(n, 'TYPE').trim())
+    const maiden = names.filter((n) => n !== main && !isAka(n)).map(parseName).find((x) => x.surname && x.surname !== nm.surname)
+    const foreignAka = names.filter((n) => n !== main && isAka(n))
     const [firstName, ...rest] = nm.given.split(/\s+/)
-    const altMain = altNames.find((n) => !/birth|maiden/i.test(childVal(n, 'TYPE')))
+    const altMain = altNames.find((n) => !/birth|maiden/i.test(childVal(n, 'TYPE'))) ?? foreignAka[0]
+    const fmtName = (n: GNode) => {
+      const x = parseName(n)
+      return [x.surname, x.given].filter(Boolean).join(' ')
+    }
+    const extraAka = foreignAka.filter((n) => n !== altMain).map(fmtName).filter(Boolean)
     const altMaiden = altNames.find((n) => /birth|maiden/i.test(childVal(n, 'TYPE')))
     const an = parseName(altMain)
     const [altFirst, ...altRest] = an.given.split(/\s+/)
@@ -260,7 +268,7 @@ export function importGedcom(text: string, title = t('ged.defaultTitle')): GedIm
       patronymic: rest.join(' '),
       lastName: nm.surname,
       maidenName: maiden?.surname ?? '',
-      altNames: childVal(r, '_ALTNAMES'),
+      altNames: [childVal(r, '_ALTNAMES'), ...extraAka].filter(Boolean).join(', '),
       nameLang: main ? childVal(main, '_LANG') : '',
       alt,
       sex: sex === 'M' || sex === 'F' ? sex : 'U',
