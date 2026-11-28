@@ -1,5 +1,5 @@
 // Fictional demo family (invented names and places) — safe for a public repo.
-import { emptyProject, newPerson, type Person, type Project } from './types'
+import { emptyProject, newPerson, newSource, type Person, type Project } from './types'
 
 export function demoProject(): Project {
   const p = emptyProject()
@@ -25,6 +25,8 @@ export function demoProject(): Project {
   link(ivan, anna)
   link(stepan, maria)
   link(petro, nina)
+  const book = newSource({ kind: 'book', title: 'Ясенево: история села (вымышленная книга)', author: 'А. Н. Примерный', publisher: 'Каменск', year: '1998' })
+  p.sources[book.id] = book
   p.focusId = stepan.id
   return p
 }

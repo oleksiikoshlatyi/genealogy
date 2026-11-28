@@ -1,5 +1,6 @@
+import { t } from './i18n'
 // GEDCOM 5.5.1 import / export — runs entirely in the browser.
-import { emptyProject, newPerson, type LifeEvent, type Person, type Project } from './types'
+import { emptyProject, newPerson, newSource, SOURCE_KINDS, type LifeEvent, type Person, type Project, type SourceKind } from './types'
 import { extOf } from './store'
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
@@ -9,9 +10,9 @@ export function toGedDate(s: string): string {
   const v = s.trim()
   if (!v) return ''
   let prefix = ''
-  if (/^(около|ок\.|~|прибл|circa|c\.|abt|about)/i.test(v)) prefix = 'ABT '
+  if (/^(около|ок\.|близько|бл\.|~|прибл|circa|c\.|abt|about)/i.test(v)) prefix = 'ABT '
   else if (/^(до|before|bef)/i.test(v)) prefix = 'BEF '
-  else if (/^(после|after|aft)/i.test(v)) prefix = 'AFT '
+  else if (/^(после|після|after|aft)/i.test(v)) prefix = 'AFT '
   let m = v.match(/(\d{4})-(\d{2})-(\d{2})/)
   if (m) return `${prefix}${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}`
   m = v.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/)
@@ -31,7 +32,8 @@ export function fromGedDate(s: string): string {
   let prefix = ''
   const pm = v.match(/^(ABT|CAL|EST|BEF|AFT)\s+/i)
   if (pm) {
-    prefix = { ABT: 'около ', CAL: 'около ', EST: 'около ', BEF: 'до ', AFT: 'после ' }[pm[1].toUpperCase()]!
+    const w = { ABT: 'date.abt', CAL: 'date.abt', EST: 'date.abt', BEF: 'date.bef', AFT: 'date.aft' }[pm[1].toUpperCase()]!
+    prefix = t(w) + ' '
     v = v.slice(pm[0].length)
   }
   const m = v.match(/^(?:(\d{1,2})\s+)?([A-Z]{3})\s+(\d{4})$/i)
@@ -84,6 +86,8 @@ export function exportGedcom(p: Project, opts: { docPath?: (docId: string) => st
   }
   const famList = [...fams.values()]
   const fref = famList.map((_, i) => `@F${i + 1}@`)
+  const sources = Object.values(p.sources ?? {})
+  const sref = new Map(sources.map((x, i) => [x.id, `@S${i + 1}@`]))
 
   const ev = (tag: string, e: LifeEvent) => {
     if (!e.date && !e.place) return
@@ -124,12 +128,28 @@ export function exportGedcom(p: Project, opts: { docPath?: (docId: string) => st
         L.push(...textLines(2, 'NOTE', [ref, d.url, d.transcription].filter(Boolean).join('\n')))
       }
     }
+    // source citations for this person's evidence documents
+    for (const d of Object.values(p.docs).filter((d) => d.personIds.includes(x.id) && d.sourceId && sref.has(d.sourceId))) {
+      L.push(`1 SOUR ${sref.get(d.sourceId!)}`)
+      if (d.sourcePage) L.push(`2 PAGE ${d.sourcePage}`)
+      L.push(`2 NOTE ${d.title || d.fileName}`)
+    }
   }
   famList.forEach((f, i) => {
     L.push(`0 ${fref[i]} FAM`)
     if (f.h) L.push(`1 HUSB ${iref.get(f.h)}`)
     if (f.w) L.push(`1 WIFE ${iref.get(f.w)}`)
     for (const k of f.kids) L.push(`1 CHIL ${iref.get(k)}`)
+  })
+  sources.forEach((x) => {
+    L.push(`0 ${sref.get(x.id)} SOUR`)
+    if (x.title) L.push(`1 TITL ${x.title}`)
+    if (x.author) L.push(`1 AUTH ${x.author}`)
+    const publ = [x.publisher, x.year].filter(Boolean).join(', ')
+    if (publ) L.push(`1 PUBL ${publ}`)
+    L.push(`1 _TYPE ${x.kind}`)
+    if (x.url) L.push(`1 _URL ${x.url}`)
+    if (x.notes) L.push(...textLines(1, 'NOTE', x.notes))
   })
   L.push('0 TRLR')
   return L.join('\n') + '\n'
@@ -175,9 +195,9 @@ export interface GedImportResult {
   skippedMedia: number
 }
 
-export function importGedcom(text: string, title = 'Импорт GEDCOM'): GedImportResult {
+export function importGedcom(text: string, title = t('ged.defaultTitle')): GedImportResult {
   const roots = parse(text)
-  if (!roots.some((r) => r.tag === 'HEAD')) throw new Error('Это не GEDCOM-файл (нет заголовка HEAD)')
+  if (!roots.some((r) => r.tag === 'HEAD')) throw new Error(t('err.notGedcom'))
   const p = emptyProject()
   p.title = title
   const byRef = new Map<string, Person>()
@@ -219,6 +239,22 @@ export function importGedcom(text: string, title = 'Импорт GEDCOM'): GedIm
     if (r.xref) byRef.set(r.xref, person)
   }
 
+  for (const r of roots.filter((r) => r.tag === 'SOUR')) {
+    const kind = childVal(r, '_TYPE') as SourceKind
+    const publ = childVal(r, 'PUBL')
+    const ym = publ.match(/^(.*?),\s*(\d{4}(?:[-–]\d{2,4})?)$/)
+    const src = newSource({
+      kind: SOURCE_KINDS.includes(kind) ? kind : 'other',
+      title: childVal(r, 'TITL') || childVal(r, 'ABBR'),
+      author: childVal(r, 'AUTH'),
+      publisher: ym ? ym[1] : publ,
+      year: ym ? ym[2] : '',
+      url: childVal(r, '_URL') || childVal(r, 'WWW'),
+      notes: [childVal(r, 'NOTE'), childVal(r, 'TEXT')].filter(Boolean).join('\n\n'),
+    })
+    p.sources[src.id] = src
+  }
+
   const fams = roots.filter((r) => r.tag === 'FAM')
   for (const f of fams) {
     const h = byRef.get(childVal(f, 'HUSB'))
@@ -235,6 +271,6 @@ export function importGedcom(text: string, title = 'Импорт GEDCOM'): GedIm
     }
   }
   p.focusId = Object.keys(p.people)[0] ?? null
-  if (!p.focusId) throw new Error('В файле не найдено ни одного человека (INDI)')
+  if (!p.focusId) throw new Error(t('err.noIndi'))
   return { project: p, people: Object.keys(p.people).length, families: fams.length, skippedMedia }
 }

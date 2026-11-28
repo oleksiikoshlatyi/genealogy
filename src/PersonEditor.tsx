@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { childrenOf, fullName, newId, newPerson, type DocKind, type DocMeta, type Person, type Project, type Sex } from './types'
+import { childrenOf, fullName, newId, newPerson, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type Person, type Project, type Sex, type Source, type SourceKind } from './types'
 import { t } from './i18n'
 import { DocThumb, PersonLink } from './PersonView'
 
@@ -40,6 +40,86 @@ function PersonSelect({ project, value, exclude, sex, onChange }: { project: Pro
         </option>
       ))}
     </select>
+  )
+}
+
+function SourcePicker({ project, doc, update, setDoc }: { project: Project; doc: DocMeta; update: Update; setDoc: (id: string, patch: Partial<DocMeta>) => void }) {
+  const [editing, setEditing] = useState(false)
+  const src = doc.sourceId ? project.sources[doc.sourceId] : undefined
+  const setSrc = (patch: Partial<Source>) =>
+    src && update((pr) => ({ ...pr, sources: { ...pr.sources, [src.id]: { ...pr.sources[src.id], ...patch } } }))
+  const used = src ? Object.values(project.docs).filter((d) => d.sourceId === src.id).length : 0
+  const all = Object.values(project.sources).sort((a, b) => sourceLabel(a).localeCompare(sourceLabel(b)))
+  return (
+    <>
+      <label className="field">
+        <span>{t('src.label')}</span>
+        <select
+          value={src ? src.id : ''}
+          onChange={(e) => {
+            const v = e.target.value
+            if (v === '__new') {
+              const s = newSource({ kind: doc.archive ? 'archive' : 'other', publisher: doc.archive, url: doc.url })
+              update((pr) => ({ ...pr, sources: { ...pr.sources, [s.id]: s }, docs: { ...pr.docs, [doc.id]: { ...pr.docs[doc.id], sourceId: s.id } } }))
+              setEditing(true)
+            } else {
+              setDoc(doc.id, { sourceId: v || null })
+              setEditing(false)
+            }
+          }}
+        >
+          <option value="">{t('src.none')}</option>
+          {all.map((s) => (
+            <option key={s.id} value={s.id}>
+              {sourceLabel(s)}
+            </option>
+          ))}
+          <option value="__new">{t('src.new')}</option>
+        </select>
+      </label>
+      {src && (
+        <>
+          <Field label={t('src.page')} value={doc.sourcePage ?? ''} onChange={(v) => setDoc(doc.id, { sourcePage: v })} />
+          {editing || !src.title ? (
+            <div className="source-box">
+              {used > 1 && <div className="muted small">{t('src.used', { n: used })}</div>}
+              <div className="grid2">
+                <label className="field">
+                  <span>{t('src.kind')}</span>
+                  <select value={src.kind} onChange={(e) => setSrc({ kind: e.target.value as SourceKind })}>
+                    {SOURCE_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t('src.kind.' + k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Field label={t('src.year')} value={src.year} onChange={(v) => setSrc({ year: v })} />
+              </div>
+              <Field label={t('src.title')} value={src.title} onChange={(v) => setSrc({ title: v })} />
+              <Field label={t('src.author')} value={src.author} onChange={(v) => setSrc({ author: v })} />
+              <Field label={t('src.publisher')} value={src.publisher} onChange={(v) => setSrc({ publisher: v })} />
+              <Field label={t('src.url')} value={src.url} onChange={(v) => setSrc({ url: v })} />
+              <Field label={t('src.notes')} value={src.notes} onChange={(v) => setSrc({ notes: v })} multiline />
+              {src.title && (
+                <div className="row" style={{ marginBottom: 8 }}>
+                  <button onClick={() => setEditing(false)}>{t('src.done')}</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="row" style={{ marginBottom: 10 }}>
+              <button className="ghost" onClick={() => setEditing(true)}>
+                {t('src.edit')}
+              </button>
+              <button className="ghost" onClick={() => setDoc(doc.id, { sourceId: null })}>
+                {t('src.unlink')}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </>
   )
 }
 
@@ -159,7 +239,7 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
       <Field label={t('p.occupation')} value={person.occupation} onChange={(v) => set({ occupation: v })} />
       <Field label={t('p.notes')} value={person.notes} onChange={(v) => set({ notes: v })} multiline />
 
-      <h3>Семья</h3>
+      <h3>{t('p.family')}</h3>
       <div className="rel">
         <span>{t('p.father')}</span>
         <PersonSelect project={project} value={person.fatherId} exclude={id} sex="M" onChange={(v) => set({ fatherId: v })} />
@@ -242,6 +322,7 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
               </div>
               <Field label={t('doc.reference')} value={d.reference} onChange={(v) => setDoc(d.id, { reference: v })} />
               <Field label={t('doc.url')} value={d.url} onChange={(v) => setDoc(d.id, { url: v })} />
+              <SourcePicker project={project} doc={d} update={update} setDoc={setDoc} />
               <Field label={t('doc.transcription')} value={d.transcription} onChange={(v) => setDoc(d.id, { transcription: v })} multiline />
               <label className="field">
                 <span>{t('doc.alsoFor')}</span>
@@ -307,6 +388,8 @@ export const makeDoc = (personId: string, f: File): DocMeta => ({
   reference: '',
   url: '',
   transcription: '',
+  sourceId: null,
+  sourcePage: '',
   fileName: f.name,
   mime: f.type || 'application/octet-stream',
   size: f.size,

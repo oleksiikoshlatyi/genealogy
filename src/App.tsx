@@ -6,7 +6,8 @@ import { exportSite, safeName } from './exporter'
 import { demoProject } from './demo'
 import { exportGedcom, importGedcom } from './gedcom'
 import { emptyProject, fullName, newPerson, years, type DocMeta, type Project } from './types'
-import { t } from './i18n'
+import { t, useLang } from './i18n'
+import { LangSwitch } from './LangSwitch'
 
 interface Toast {
   id: number
@@ -15,6 +16,10 @@ interface Toast {
 }
 
 export function App() {
+  const lang = useLang()
+  useEffect(() => {
+    document.title = t('app.title')
+  }, [lang])
   const [project, setProject] = useState<Project | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -188,6 +193,8 @@ export function App() {
           <button className="ghost" onClick={() => confirm(t('confirm.new')) && reset(emptyProject())}>
             {t('menu.new')}
           </button>
+          <span className="sep" />
+          <LangSwitch />
           <input
             ref={gedInput}
             type="file"
@@ -200,7 +207,7 @@ export function App() {
                 run('…', async () => {
                   const r = importGedcom(await f.text(), f.name.replace(/\.(ged|gedcom)$/i, ''))
                   await reset(r.project)
-                  toast('info', t('ged.imported').replace('{p}', String(r.people)).replace('{f}', String(r.families)) + (r.skippedMedia ? ' ' + t('ged.media').replace('{n}', String(r.skippedMedia)) : ''))
+                  toast('info', t('ged.imported', { p: r.people, f: r.families }) + (r.skippedMedia ? ' ' + t('ged.media', { n: r.skippedMedia }) : ''))
                 })
             }}
           />

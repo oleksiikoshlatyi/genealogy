@@ -2,19 +2,22 @@ import JSZip from 'jszip'
 import { extOf, getFile } from './store'
 import type { Project } from './types'
 import { exportGedcom } from './gedcom'
+import { getLang, t } from './i18n'
 
 export interface SiteData {
   project: Project
   docPaths: Record<string, string>
   exportedAt: string
+  lang?: string // UI language at export time = default language of the mini-site
 }
 
 /** Builds the offline mini-site: index.html (viewer) + data.js + docs/ */
 export async function exportSite(p: Project, onProgress?: (done: number, total: number) => void): Promise<Blob> {
   const res = await fetch('./viewer.html', { cache: 'no-cache' })
-  if (!res.ok) throw new Error(`viewer.html не найден (HTTP ${res.status})`)
+  if (!res.ok) throw new Error(t('err.noViewer', { s: res.status }))
   let html = await res.text()
   html = html.replace('<head>', '<head>\n    <script src="data.js"></script>')
+  html = html.replace(/<html lang="[^"]*"/, `<html lang="${getLang()}"`)
   html = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(p.title)}</title>`)
 
   const zip = new JSZip()
@@ -31,7 +34,7 @@ export async function exportSite(p: Project, onProgress?: (done: number, total: 
     }
     onProgress?.(++i, docs.length)
   }
-  const data: SiteData = { project: p, docPaths, exportedAt: new Date().toISOString() }
+  const data: SiteData = { project: p, docPaths, exportedAt: new Date().toISOString(), lang: getLang() }
   root.file('data.js', 'window.__GENEALOGY__ = ' + JSON.stringify(data) + ';\n')
   root.file('index.html', html)
   root.file('tree.ged', exportGedcom(p, { docPath: (id) => docPaths[id] }))

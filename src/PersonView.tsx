@@ -1,5 +1,5 @@
 // Read-only person card + documents. Used by the exported mini-site and as a part of the editor.
-import { childrenOf, fullName, type DocMeta, type Person, type Project } from './types'
+import { childrenOf, fullName, sourceLabel, type DocMeta, type Person, type Project, type Source } from './types'
 import { t } from './i18n'
 
 export function PersonLink({ p, onPick }: { p?: Person; onPick: (id: string) => void }) {
@@ -16,7 +16,25 @@ export function DocThumb({ d, url }: { d: DocMeta; url?: string }) {
   return <div className="doc-thumb doc-thumb-file">{d.mime === 'application/pdf' ? 'PDF' : 'FILE'}</div>
 }
 
-export function DocView({ d, url }: { d: DocMeta; url?: string }) {
+export function SourceLine({ s, page }: { s?: Source; page?: string }) {
+  if (!s) return null
+  const extra = [s.author && s.title ? s.author : '', s.publisher && (s.title || s.author) ? s.publisher : '', s.year].filter(Boolean).join(', ')
+  return (
+    <div className="doc-source">
+      <span className="muted">{t('src.view')} ({t('src.kind.' + s.kind).toLowerCase()}):</span> <b>{sourceLabel(s)}</b>
+      {extra && ` — ${extra}`}
+      {page && ` · ${page}`}
+      {s.url && (
+        <a href={s.url} target="_blank" rel="noreferrer">
+          ↗
+        </a>
+      )}
+      {s.notes && <div className="muted">{s.notes}</div>}
+    </div>
+  )
+}
+
+export function DocView({ d, url, source }: { d: DocMeta; url?: string; source?: Source }) {
   return (
     <div className="doc">
       <a href={url} target="_blank" rel="noreferrer">
@@ -34,6 +52,7 @@ export function DocView({ d, url }: { d: DocMeta; url?: string }) {
             {t('doc.url')} ↗
           </a>
         )}
+        <SourceLine s={source} page={d.sourcePage} />
         {d.transcription && <div className="doc-transcription">{d.transcription}</div>}
         {url && (
           <a className="small" href={url} target="_blank" rel="noreferrer">
@@ -124,7 +143,7 @@ export function PersonView({
         <div className="section">
           <h3>{t('p.docs')}</h3>
           {docs.map((d) => (
-            <DocView key={d.id} d={d} url={docUrl(d)} />
+            <DocView key={d.id} d={d} url={docUrl(d)} source={d.sourceId ? project.sources?.[d.sourceId] : undefined} />
           ))}
         </div>
       )}

@@ -1,4 +1,13 @@
-// UI strings. Russian first; other languages can be added as extra dictionaries.
+// UI strings: Russian (base), Ukrainian, English. Missing keys fall back to Russian.
+import { useSyncExternalStore } from 'react'
+
+export type Lang = 'en' | 'ru' | 'uk'
+export const LANGS: { code: Lang; label: string }[] = [
+  { code: 'en', label: 'EN' },
+  { code: 'ru', label: 'RU' },
+  { code: 'uk', label: 'UA' },
+]
+
 const ru: Record<string, string> = {
   'app.title': 'Родословная',
   'app.local': 'Данные хранятся только в этом браузере',
@@ -66,7 +75,7 @@ const ru: Record<string, string> = {
   'doc.kind.other': 'Другое',
   'doc.archive': 'Архив',
   'doc.reference': 'Фонд / опись / дело / лист',
-  'doc.url': 'Ссылка на источник',
+  'doc.url': 'Ссылка на онлайн-копию',
   'doc.transcription': 'Расшифровка / перевод',
   'doc.open': 'Открыть',
   'doc.delete': 'Удалить',
@@ -78,12 +87,350 @@ const ru: Record<string, string> = {
   'viewer.badge': 'Только просмотр',
   'viewer.select': 'Выберите человека на дереве',
   'err.title': 'Ошибка',
+  'p.family': 'Семья',
+  'app.defaultTitle': 'Моя родословная',
+  'ged.defaultTitle': 'Импорт GEDCOM',
+  'err.noViewer': 'viewer.html не найден (HTTP {s})',
+  'err.notGedcom': 'Это не GEDCOM-файл (нет заголовка HEAD)',
+  'err.noIndi': 'В файле не найдено ни одного человека (INDI)',
+  'err.noProjectJson': 'В архиве нет project.json — это не файл проекта',
+  'err.badFormat': 'Неизвестный формат проекта',
+  'viewer.noData': 'data.js не найден — откройте index.html из распакованной папки сайта.',
+  'lang.label': 'Язык',
+  'date.abt': 'около',
+  'date.bef': 'до',
+  'date.aft': 'после',
+  'src.label': 'Источник (необязательно)',
+  'src.none': '— без источника —',
+  'src.new': '+ новый источник…',
+  'src.page': 'Где в источнике (страница, № записи)',
+  'src.kind': 'Тип источника',
+  'src.title': 'Название источника',
+  'src.author': 'Автор / составитель / информант',
+  'src.publisher': 'Издатель / где хранится',
+  'src.year': 'Год',
+  'src.url': 'Ссылка',
+  'src.notes': 'Заметки об источнике',
+  'src.used': 'Используется в документах: {n}. Изменения видны во всех.',
+  'src.edit': 'Изменить источник',
+  'src.done': 'Готово',
+  'src.unlink': 'Отвязать',
+  'src.view': 'Источник',
+  'src.kind.archive': 'Архив',
+  'src.kind.book': 'Книга',
+  'src.kind.periodical': 'Газета / журнал',
+  'src.kind.website': 'Сайт',
+  'src.kind.database': 'База данных / индекс',
+  'src.kind.family': 'Семейный архив',
+  'src.kind.oral': 'Устный рассказ',
+  'src.kind.other': 'Другое',
+  'src.p': 'с.',
 }
 
-let dict = ru
-export function t(key: string): string {
-  return dict[key] ?? key
+const uk: Record<string, string> = {
+  'app.title': 'Родовід',
+  'app.local': 'Дані зберігаються лише в цьому браузері',
+  'menu.new': 'Новий',
+  'menu.open': 'Відкрити проєкт',
+  'menu.save': 'Зберегти проєкт',
+  'menu.export': 'Експорт міні-сайту',
+  'menu.demo': 'Демо-приклад',
+  'menu.addPerson': '+ Людина',
+  'menu.gedImport': 'Імпорт GEDCOM',
+  'menu.gedExport': 'Експорт GEDCOM',
+  'confirm.gedImport': 'Імпорт GEDCOM замінить поточне дерево в браузері. Спершу збережіть проєкт, якщо він потрібен. Продовжити?',
+  'ged.imported': 'Імпортовано: людей — {p}, родин — {f}.',
+  'ged.media': 'Посилання на файли ({n}) не імпортовано — прикріпіть документи знову.',
+  'confirm.new': 'Почати нове дерево? Незбережені дані буде видалено з браузера.',
+  'confirm.demo': 'Завантажити вигаданий демо-приклад замість поточного дерева?',
+  'confirm.delete': 'Видалити цю людину? Зв’язки з нею буде прибрано.',
+  'confirm.deleteDoc': 'Видалити документ?',
+  'tree.empty': 'Дерево порожнє. Додайте першу людину кнопкою «+ Людина» або завантажте демо-приклад.',
+  'tree.center': 'По центру',
+  'tree.dblclick': 'Клік — відкрити картку, подвійний клік — побудувати дерево від цієї людини',
+  'tree.docs': 'Документи',
+  'list.search': 'Пошук за ім’ям…',
+  'list.people': 'Люди',
+  'p.lastName': 'Прізвище',
+  'p.firstName': 'Ім’я',
+  'p.patronymic': 'По батькові',
+  'p.maidenName': 'Дівоче прізвище',
+  'p.altNames': 'Інші написання імені',
+  'p.sex': 'Стать',
+  'p.sex.M': 'Чоловіча',
+  'p.sex.F': 'Жіноча',
+  'p.sex.U': 'Невідомо',
+  'p.birth': 'Народження',
+  'p.baptism': 'Хрещення',
+  'p.death': 'Смерть',
+  'p.date': 'Дата (напр. 1899-03-14, близько 1890)',
+  'p.place': 'Місце',
+  'p.occupation': 'Заняття',
+  'p.notes': 'Нотатки',
+  'p.father': 'Батько',
+  'p.mother': 'Мати',
+  'p.spouses': 'Подружжя',
+  'p.children': 'Діти',
+  'p.none': '— не вказано —',
+  'p.addFather': '+ новий батько',
+  'p.addMother': '+ нова мати',
+  'p.addSpouse': '+ новий чоловік / дружина',
+  'p.linkSpouse': 'пов’язати з наявним…',
+  'p.addChild': '+ нова дитина',
+  'p.focus': 'Дерево від цієї людини',
+  'p.delete': 'Видалити людину',
+  'p.docs': 'Документи та докази',
+  'p.photo': 'Фото в картці',
+  'p.setPhoto': 'Зробити фото картки',
+  'p.family': 'Родина',
+  'doc.add': '+ Прикріпити файли (JPG, PNG, PDF)',
+  'doc.title': 'Назва',
+  'doc.kind': 'Тип',
+  'doc.kind.birth': 'Народження',
+  'doc.kind.baptism': 'Хрещення',
+  'doc.kind.marriage': 'Шлюб',
+  'doc.kind.death': 'Смерть',
+  'doc.kind.census': 'Перепис / ревізія',
+  'doc.kind.photo': 'Фотографія',
+  'doc.kind.other': 'Інше',
+  'doc.archive': 'Архів',
+  'doc.reference': 'Фонд / опис / справа / аркуш',
+  'doc.url': 'Посилання на онлайн-копію',
+  'doc.transcription': 'Розшифровка / переклад',
+  'doc.open': 'Відкрити',
+  'doc.delete': 'Видалити',
+  'doc.alsoFor': 'Також стосується',
+  'export.title': 'Назва сайту',
+  'export.done': 'Міні-сайт збережено. Розпакуйте ZIP і відкрийте index.html — працює без інтернету.',
+  'export.busy': 'Готую міні-сайт…',
+  'save.busy': 'Зберігаю проєкт…',
+  'viewer.badge': 'Лише перегляд',
+  'viewer.select': 'Оберіть людину на дереві',
+  'err.title': 'Помилка',
+  'app.defaultTitle': 'Мій родовід',
+  'ged.defaultTitle': 'Імпорт GEDCOM',
+  'err.noViewer': 'viewer.html не знайдено (HTTP {s})',
+  'err.notGedcom': 'Це не GEDCOM-файл (немає заголовка HEAD)',
+  'err.noIndi': 'У файлі не знайдено жодної людини (INDI)',
+  'err.noProjectJson': 'В архіві немає project.json — це не файл проєкту',
+  'err.badFormat': 'Невідомий формат проєкту',
+  'viewer.noData': 'data.js не знайдено — відкрийте index.html з розпакованої теки сайту.',
+  'lang.label': 'Мова',
+  'date.abt': 'близько',
+  'date.bef': 'до',
+  'date.aft': 'після',
+  'src.label': 'Джерело (необов’язково)',
+  'src.none': '— без джерела —',
+  'src.new': '+ нове джерело…',
+  'src.page': 'Де в джерелі (сторінка, № запису)',
+  'src.kind': 'Тип джерела',
+  'src.title': 'Назва джерела',
+  'src.author': 'Автор / укладач / інформант',
+  'src.publisher': 'Видавець / де зберігається',
+  'src.year': 'Рік',
+  'src.url': 'Посилання',
+  'src.notes': 'Нотатки про джерело',
+  'src.used': 'Використовується в документах: {n}. Зміни видно в усіх.',
+  'src.edit': 'Змінити джерело',
+  'src.done': 'Готово',
+  'src.unlink': 'Відв’язати',
+  'src.view': 'Джерело',
+  'src.kind.archive': 'Архів',
+  'src.kind.book': 'Книга',
+  'src.kind.periodical': 'Газета / журнал',
+  'src.kind.website': 'Сайт',
+  'src.kind.database': 'База даних / індекс',
+  'src.kind.family': 'Сімейний архів',
+  'src.kind.oral': 'Усна розповідь',
+  'src.kind.other': 'Інше',
+  'src.p': 'с.',
 }
-export function setDict(d: Record<string, string>) {
-  dict = { ...ru, ...d }
+
+const en: Record<string, string> = {
+  'app.title': 'Family Tree',
+  'app.local': 'Data is stored only in this browser',
+  'menu.new': 'New',
+  'menu.open': 'Open project',
+  'menu.save': 'Save project',
+  'menu.export': 'Export mini-site',
+  'menu.demo': 'Demo',
+  'menu.addPerson': '+ Person',
+  'menu.gedImport': 'Import GEDCOM',
+  'menu.gedExport': 'Export GEDCOM',
+  'confirm.gedImport': 'Importing GEDCOM will replace the current tree in this browser. Save your project first if you need it. Continue?',
+  'ged.imported': 'Imported: {p} people, {f} families.',
+  'ged.media': 'File links ({n}) were not imported — attach the documents again.',
+  'confirm.new': 'Start a new tree? Unsaved data will be removed from this browser.',
+  'confirm.demo': 'Load the fictional demo instead of the current tree?',
+  'confirm.delete': 'Delete this person? Their relationships will be removed.',
+  'confirm.deleteDoc': 'Delete this document?',
+  'tree.empty': 'The tree is empty. Add the first person with “+ Person” or load the demo.',
+  'tree.center': 'Center',
+  'tree.dblclick': 'Click to open the card, double-click to build the tree from this person',
+  'tree.docs': 'Documents',
+  'list.search': 'Search by name…',
+  'list.people': 'People',
+  'p.lastName': 'Last name',
+  'p.firstName': 'First name',
+  'p.patronymic': 'Patronymic',
+  'p.maidenName': 'Maiden name',
+  'p.altNames': 'Other spellings',
+  'p.sex': 'Sex',
+  'p.sex.M': 'Male',
+  'p.sex.F': 'Female',
+  'p.sex.U': 'Unknown',
+  'p.birth': 'Birth',
+  'p.baptism': 'Baptism',
+  'p.death': 'Death',
+  'p.date': 'Date (e.g. 1899-03-14, about 1890)',
+  'p.place': 'Place',
+  'p.occupation': 'Occupation',
+  'p.notes': 'Notes',
+  'p.father': 'Father',
+  'p.mother': 'Mother',
+  'p.spouses': 'Spouses',
+  'p.children': 'Children',
+  'p.none': '— not set —',
+  'p.addFather': '+ new father',
+  'p.addMother': '+ new mother',
+  'p.addSpouse': '+ new spouse',
+  'p.linkSpouse': 'link existing…',
+  'p.addChild': '+ new child',
+  'p.focus': 'Tree from this person',
+  'p.delete': 'Delete person',
+  'p.docs': 'Documents & evidence',
+  'p.photo': 'Card photo',
+  'p.setPhoto': 'Use as card photo',
+  'p.family': 'Family',
+  'doc.add': '+ Attach files (JPG, PNG, PDF)',
+  'doc.title': 'Title',
+  'doc.kind': 'Type',
+  'doc.kind.birth': 'Birth',
+  'doc.kind.baptism': 'Baptism',
+  'doc.kind.marriage': 'Marriage',
+  'doc.kind.death': 'Death',
+  'doc.kind.census': 'Census / revision list',
+  'doc.kind.photo': 'Photo',
+  'doc.kind.other': 'Other',
+  'doc.archive': 'Archive',
+  'doc.reference': 'Fond / opys / sprava / folio',
+  'doc.url': 'Online copy link',
+  'doc.transcription': 'Transcription / translation',
+  'doc.open': 'Open',
+  'doc.delete': 'Delete',
+  'doc.alsoFor': 'Also relates to',
+  'export.title': 'Site title',
+  'export.done': 'Mini-site saved. Unzip it and open index.html — works offline.',
+  'export.busy': 'Building mini-site…',
+  'save.busy': 'Saving project…',
+  'viewer.badge': 'Read-only',
+  'viewer.select': 'Select a person in the tree',
+  'err.title': 'Error',
+  'app.defaultTitle': 'My family tree',
+  'ged.defaultTitle': 'GEDCOM import',
+  'err.noViewer': 'viewer.html not found (HTTP {s})',
+  'err.notGedcom': 'Not a GEDCOM file (no HEAD record)',
+  'err.noIndi': 'No people (INDI) found in the file',
+  'err.noProjectJson': 'No project.json in the archive — this is not a project file',
+  'err.badFormat': 'Unknown project format',
+  'viewer.noData': 'data.js not found — open index.html from the unzipped site folder.',
+  'lang.label': 'Language',
+  'date.abt': 'about',
+  'date.bef': 'before',
+  'date.aft': 'after',
+  'src.label': 'Source (optional)',
+  'src.none': '— no source —',
+  'src.new': '+ new source…',
+  'src.page': 'Where in the source (page, entry no.)',
+  'src.kind': 'Source type',
+  'src.title': 'Source title',
+  'src.author': 'Author / compiler / informant',
+  'src.publisher': 'Publisher / repository',
+  'src.year': 'Year',
+  'src.url': 'Link',
+  'src.notes': 'Notes about the source',
+  'src.used': 'Used by {n} documents. Changes apply to all of them.',
+  'src.edit': 'Edit source',
+  'src.done': 'Done',
+  'src.unlink': 'Unlink',
+  'src.view': 'Source',
+  'src.kind.archive': 'Archive',
+  'src.kind.book': 'Book',
+  'src.kind.periodical': 'Newspaper / magazine',
+  'src.kind.website': 'Website',
+  'src.kind.database': 'Database / index',
+  'src.kind.family': 'Family papers',
+  'src.kind.oral': 'Oral account',
+  'src.kind.other': 'Other',
+  'src.p': 'p.',
+}
+
+const DICTS: Record<Lang, Record<string, string>> = { ru, uk, en }
+const KEY = 'genealogy.lang'
+
+function isLang(v: unknown): v is Lang {
+  return v === 'en' || v === 'ru' || v === 'uk'
+}
+
+function detect(fallback?: string): Lang {
+  try {
+    const saved = localStorage.getItem(KEY)
+    if (isLang(saved)) return saved
+  } catch {
+    /* file:// or privacy mode */
+  }
+  if (isLang(fallback)) return fallback
+  const nav = (typeof navigator !== 'undefined' ? navigator.languages?.[0] || navigator.language : '') || ''
+  const code = nav.slice(0, 2).toLowerCase()
+  if (code === 'uk') return 'uk'
+  if (code === 'ru' || code === 'be') return 'ru'
+  return code ? 'en' : 'ru'
+}
+
+let lang: Lang = detect()
+const listeners = new Set<() => void>()
+
+function apply() {
+  if (typeof document !== 'undefined') document.documentElement.lang = lang
+}
+apply()
+
+export function getLang(): Lang {
+  return lang
+}
+
+export function setLang(l: Lang, persist = true) {
+  if (!isLang(l) || l === lang) return
+  lang = l
+  if (persist) {
+    try {
+      localStorage.setItem(KEY, l)
+    } catch {
+      /* ignore */
+    }
+  }
+  apply()
+  listeners.forEach((f) => f())
+}
+
+/** Re-detect with a default (e.g. language the mini-site was exported in); a saved user choice still wins. */
+export function initLang(fallback?: string) {
+  setLang(detect(fallback), false)
+}
+
+export function useLang(): Lang {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb)
+      return () => listeners.delete(cb)
+    },
+    () => lang,
+    () => lang,
+  )
+}
+
+export function t(key: string, vars?: Record<string, string | number>): string {
+  let s = DICTS[lang][key] ?? ru[key] ?? key
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v))
+  return s
 }

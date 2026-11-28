@@ -1,14 +1,15 @@
 // Local persistence: everything stays in this browser (IndexedDB).
 import { createStore, get, set, del, keys } from 'idb-keyval'
 import JSZip from 'jszip'
-import { emptyProject, type Project } from './types'
+import { emptyProject, normalizeProject, type Project } from './types'
+import { t } from './i18n'
 
 const meta = createStore('genealogy-db', 'project')
 const files = createStore('genealogy-files', 'blobs')
 
 export async function loadProject(): Promise<Project> {
   const p = (await get('current', meta)) as Project | undefined
-  return p && p.format === 'genealogy-project' ? p : emptyProject()
+  return p && p.format === 'genealogy-project' ? normalizeProject(p) : emptyProject()
 }
 
 export async function saveProject(p: Project): Promise<void> {
@@ -46,9 +47,10 @@ export async function exportProjectZip(p: Project): Promise<Blob> {
 export async function importProjectZip(file: Blob): Promise<Project> {
   const zip = await JSZip.loadAsync(file)
   const pj = zip.file('project.json')
-  if (!pj) throw new Error('В архиве нет project.json — это не файл проекта')
-  const p = JSON.parse(await pj.async('string')) as Project
-  if (p.format !== 'genealogy-project') throw new Error('Неизвестный формат проекта')
+  if (!pj) throw new Error(t('err.noProjectJson'))
+  const raw = JSON.parse(await pj.async('string')) as Project
+  if (raw?.format !== 'genealogy-project') throw new Error(t('err.badFormat'))
+  const p = normalizeProject(raw)
   await clearAll()
   for (const d of Object.values(p.docs)) {
     const f = zip.file(`files/${d.id}.${extOf(d.fileName, d.mime)}`)

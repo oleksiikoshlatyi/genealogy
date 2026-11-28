@@ -4,7 +4,10 @@ import { Tree } from './Tree'
 import { PersonView } from './PersonView'
 import { fullName, years } from './types'
 import type { SiteData } from './exporter'
-import { t } from './i18n'
+import { initLang, t, useLang } from './i18n'
+import { LangSwitch } from './LangSwitch'
+
+if (window.__GENEALOGY__?.lang) initLang(window.__GENEALOGY__.lang)
 
 declare global {
   interface Window {
@@ -13,6 +16,7 @@ declare global {
 }
 
 export function Viewer() {
+  useLang()
   const data = window.__GENEALOGY__
   const [focusId, setFocusId] = useState<string | null>(data?.project.focusId ?? null)
   const [selectedId, setSelectedId] = useState<string | null>(data?.project.focusId ?? null)
@@ -25,7 +29,7 @@ export function Viewer() {
       .sort((a, b) => fullName(a).localeCompare(fullName(b)))
   }, [data, query])
 
-  if (!data) return <div className="loading">data.js не найден — откройте index.html из распакованной папки сайта.</div>
+  if (!data) return <div className="loading">{t('viewer.noData')}</div>
   const { project, docPaths } = data
   const selected = selectedId ? project.people[selectedId] : undefined
   const pick = (id: string) => setSelectedId(id)
@@ -42,6 +46,7 @@ export function Viewer() {
         </div>
         <nav>
           <span className="badge">{t('viewer.badge')}</span>
+          <LangSwitch />
         </nav>
       </header>
       <main>

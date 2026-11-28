@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 export type Sex = 'M' | 'F' | 'U'
 
 export interface LifeEvent {
@@ -35,10 +37,36 @@ export interface DocMeta {
   reference: string // fond / opis / delo / sheet
   url: string // online source
   transcription: string
+  sourceId?: string | null // optional link to a Source the evidence was taken from
+  sourcePage?: string // where exactly in the source: page, entry no., URL fragment
   fileName: string
   mime: string
   size: number
   addedAt: string
+}
+
+export type SourceKind = 'archive' | 'book' | 'periodical' | 'website' | 'database' | 'family' | 'oral' | 'other'
+export const SOURCE_KINDS: SourceKind[] = ['archive', 'book', 'periodical', 'website', 'database', 'family', 'oral', 'other']
+
+/** Where evidence came from. One source can back many documents. */
+export interface Source {
+  id: string
+  kind: SourceKind
+  title: string
+  author: string // author, compiler or informant
+  publisher: string // publisher / repository / holder
+  year: string
+  url: string
+  notes: string
+}
+
+export function newSource(patch: Partial<Source> = {}): Source {
+  return { id: newId('s'), kind: 'other', title: '', author: '', publisher: '', year: '', url: '', notes: '', ...patch }
+}
+
+export function sourceLabel(s: Source | undefined): string {
+  if (!s) return ''
+  return s.title || [s.author, s.publisher].filter(Boolean).join(', ') || '…'
 }
 
 export interface Project {
@@ -47,6 +75,7 @@ export interface Project {
   title: string
   people: Record<string, Person>
   docs: Record<string, DocMeta>
+  sources: Record<string, Source>
   focusId: string | null
   updatedAt: string
 }
@@ -84,9 +113,10 @@ export function emptyProject(): Project {
   return {
     format: 'genealogy-project',
     version: 1,
-    title: 'Моя родословная',
+    title: t('app.defaultTitle'),
     people: {},
     docs: {},
+    sources: {},
     focusId: null,
     updatedAt: new Date().toISOString(),
   }
@@ -98,10 +128,15 @@ export function fullName(p: Person | undefined): string {
   return n || '—'
 }
 
+/** Fill fields added in later versions so older saved projects keep working. */
+export function normalizeProject(p: Project): Project {
+  return { ...p, sources: p.sources ?? {} }
+}
+
 export function years(p: Person): string {
   const y = (s: string) => {
     const m = s.match(/\d{4}/)
-    return m ? (/(около|~|ок\.|c\.|abt)/i.test(s) ? '~' : '') + m[0] : s ? '?' : ''
+    return m ? (/(около|близько|~|ок\.|c\.|abt|about|circa)/i.test(s) ? '~' : '') + m[0] : s ? '?' : ''
   }
   const b = y(p.birth.date || p.baptism.date)
   const d = y(p.death.date)
