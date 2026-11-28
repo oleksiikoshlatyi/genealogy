@@ -195,11 +195,11 @@ export function App() {
             }
           />
           <span className="sep" />
-          <IconButton icon="📥" label={t('menu.gedImport')} onClick={() => gedInput.current?.click()} />
-          <IconButton icon="📤" label={t('menu.gedExport')} onClick={() => download(new Blob([exportGedcom(project)], { type: 'text/plain;charset=utf-8' }), `${safeName(project.title)}.ged`)} />
+          <IconButton icon="⬇️" label={t('menu.gedImport')} onClick={() => gedInput.current?.click()} />
+          <IconButton icon="⬆️" label={t('menu.gedExport')} onClick={() => download(new Blob([exportGedcom(project)], { type: 'text/plain;charset=utf-8' }), `${safeName(project.title)}.ged`)} />
           <span className="sep" />
-          <IconButton icon="🧪" label={t('menu.demo')} onClick={() => confirm(t('confirm.demo')) && reset(demoProject())} />
-          <IconButton icon="📄" label={t('menu.newTip')} onClick={() => confirm(t('confirm.new')) && reset(emptyProject())} />
+          <IconButton icon="🌳" label={t('menu.demo')} onClick={() => confirm(t('confirm.demo')) && reset(demoProject())} />
+          <IconButton icon="🆕" label={t('menu.newTip')} onClick={() => confirm(t('confirm.new')) && reset(emptyProject())} />
           <input
             ref={gedInput}
             type="file"
