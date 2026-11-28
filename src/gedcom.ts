@@ -1,6 +1,6 @@
 import { t } from './i18n'
 // GEDCOM 5.5.1 import / export — runs entirely in the browser.
-import { emptyProject, newPerson, newSource, SOURCE_KINDS, type LifeEvent, type Person, type Project, type SourceKind } from './types'
+import { emptyProject, lifeStatus, newPerson, newSource, SOURCE_KINDS, type LifeEvent, type Person, type Project, type SourceKind } from './types'
 import { extOf } from './store'
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
@@ -14,11 +14,11 @@ export function toGedDate(s: string): string {
   else if (/^(до|before|bef)/i.test(v)) prefix = 'BEF '
   else if (/^(после|після|after|aft)/i.test(v)) prefix = 'AFT '
   let m = v.match(/(\d{4})-(\d{2})-(\d{2})/)
-  if (m) return `${prefix}${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}`
+  if (m && MONTHS[+m[2] - 1]) return `${prefix}${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}`
   m = v.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/)
-  if (m) return `${prefix}${+m[1]} ${MONTHS[+m[2] - 1]} ${m[3]}`
+  if (m && MONTHS[+m[2] - 1]) return `${prefix}${+m[1]} ${MONTHS[+m[2] - 1]} ${m[3]}`
   m = v.match(/(\d{4})-(\d{2})(?!-)/)
-  if (m) return `${prefix}${MONTHS[+m[2] - 1]} ${m[1]}`
+  if (m && MONTHS[+m[2] - 1]) return `${prefix}${MONTHS[+m[2] - 1]} ${m[1]}`
   m = v.match(/\d{4}/)
   if (m) return `${prefix}${m[0]}`
   return `(${v})`
@@ -99,25 +99,25 @@ export function exportGedcom(p: Project, opts: { docPath?: (docId: string) => st
   for (const x of people) {
     L.push(`0 ${iref.get(x.id)} INDI`)
     const given = [x.firstName, x.patronymic].filter(Boolean).join(' ')
-    L.push(`1 NAME ${given} /${x.lastName}/`.replace(/\s+\/\//, ' //'))
-    if (x.firstName) L.push(`2 GIVN ${given}`)
+    L.push(`1 NAME ${given ? `${given} ` : ''}/${x.lastName}/`)
+    if (given) L.push(`2 GIVN ${given}`)
     if (x.lastName) L.push(`2 SURN ${x.lastName}`)
     if (x.nameLang) L.push(`2 _LANG ${x.nameLang}`)
     if (x.maidenName) {
-      L.push(`1 NAME ${given} /${x.maidenName}/`)
+      L.push(`1 NAME ${given ? `${given} ` : ''}/${x.maidenName}/`)
       L.push('2 TYPE birth')
     }
     const a = x.alt
     if (a && (a.lastName || a.firstName || a.patronymic || a.maidenName)) {
       const ag = [a.firstName, a.patronymic].filter(Boolean).join(' ')
-      L.push(`1 NAME ${ag} /${a.lastName}/`.replace(/\s+\/\//, ' //'))
+      L.push(`1 NAME ${ag ? `${ag} ` : ''}/${a.lastName}/`)
       L.push('2 TYPE aka')
       if (ag) L.push(`2 GIVN ${ag}`)
       if (a.lastName) L.push(`2 SURN ${a.lastName}`)
       L.push('2 _ALT Y')
       if (a.lang) L.push(`2 _LANG ${a.lang}`)
       if (a.maidenName) {
-        L.push(`1 NAME ${ag} /${a.maidenName}/`)
+        L.push(`1 NAME ${ag ? `${ag} ` : ''}/${a.maidenName}/`)
         L.push('2 TYPE birth')
         L.push('2 _ALT Y')
       }
@@ -126,7 +126,9 @@ export function exportGedcom(p: Project, opts: { docPath?: (docId: string) => st
     L.push(`1 SEX ${x.sex}`)
     ev('BIRT', x.birth)
     ev('CHR', x.baptism)
-    ev('DEAT', x.death)
+    if (x.death.date || x.death.place) ev('DEAT', x.death)
+    else if (lifeStatus(x) === 'deceased') L.push('1 DEAT Y')
+    else if (x.status === 'alive') L.push('1 _ALIVE Y')
     if (x.occupation) L.push(`1 OCCU ${x.occupation}`)
     if (x.notes) L.push(...textLines(1, 'NOTE', x.notes))
     famList.forEach((f, i) => {
@@ -184,7 +186,7 @@ interface GNode {
 function parse(text: string): GNode[] {
   const roots: GNode[] = []
   const stack: GNode[] = []
-  for (const raw of text.replace(/^﻿/, '').split(/\r?\n|\r/)) {
+  for (const raw of text.replace(/^\uFEFF/, '').split(/\r?\n|\r/)) {
     const m = raw.match(/^\s*(\d+)\s+(?:(@[^@]+@)\s+)?(\S+)(?:\s(.*))?$/)
     if (!m) continue
     const n: GNode = { level: +m[1], xref: m[2], tag: m[3].toUpperCase(), value: m[4] ?? '', kids: [] }
@@ -251,6 +253,8 @@ export function importGedcom(text: string, title = t('ged.defaultTitle')): GedIm
       return { date: fromGedDate(childVal(e, 'DATE')), place: childVal(e, 'PLAC') }
     }
     const sex = childVal(r, 'SEX').toUpperCase()
+    const deatNode = child(r, 'DEAT')
+    const status = deatNode ? 'deceased' : childVal(r, '_ALIVE').toUpperCase() === 'Y' ? 'alive' : 'unknown'
     const person = newPerson({
       firstName: firstName ?? '',
       patronymic: rest.join(' '),
@@ -260,6 +264,7 @@ export function importGedcom(text: string, title = t('ged.defaultTitle')): GedIm
       nameLang: main ? childVal(main, '_LANG') : '',
       alt,
       sex: sex === 'M' || sex === 'F' ? sex : 'U',
+      status,
       birth: evt('BIRT'),
       baptism: child(r, 'CHR') ? evt('CHR') : evt('BAPM'),
       death: evt('DEAT'),

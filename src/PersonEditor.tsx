@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { childrenOf, emptyName, fullName, newId, newPerson, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
+import { childrenOf, emptyName, fullName, lifeStatus, newId, newPerson, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type LifeStatus, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
 import { t } from './i18n'
 import { DocThumb, PersonLink } from './PersonView'
 import { IconButton } from './IconButton'
@@ -12,6 +12,7 @@ interface Props {
   update: Update
   onPick: (id: string) => void
   onFocus: (id: string) => void
+  onClose: () => void
   docUrl: (d: DocMeta) => string | undefined
   addFiles: (personId: string, files: FileList) => void
   removeDoc: (docId: string) => void
@@ -124,10 +125,14 @@ function SourcePicker({ project, doc, update, setDoc }: { project: Project; doc:
   )
 }
 
-export function PersonEditor({ project, person, update, onPick, onFocus, docUrl, addFiles, removeDoc }: Props) {
+export function PersonEditor({ project, person, update, onPick, onFocus, onClose, docUrl, addFiles, removeDoc }: Props) {
   const id = person.id
   const set = (patch: Partial<Person>) => update((pr) => ({ ...pr, people: { ...pr.people, [id]: { ...pr.people[id], ...patch } } }))
-  const setEv = (k: 'birth' | 'baptism' | 'death', f: 'date' | 'place', v: string) => set({ [k]: { ...person[k], [f]: v } } as Partial<Person>)
+  const setEv = (k: 'birth' | 'baptism' | 'death', f: 'date' | 'place', v: string) => {
+    const patch: Partial<Person> = { [k]: { ...person[k], [f]: v } }
+    if (k === 'death' && v.trim() && person.status === 'unknown') patch.status = 'deceased'
+    set(patch)
+  }
   const setDoc = (docId: string, patch: Partial<DocMeta>) => update((pr) => ({ ...pr, docs: { ...pr.docs, [docId]: { ...pr.docs[docId], ...patch } } }))
   const [linkSpouse, setLinkSpouse] = useState(false)
   const setAlt = (patch: Partial<NameForm>) => set({ alt: { ...person.alt, ...patch } })
@@ -184,6 +189,9 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
 
   const remove = () => {
     if (!confirm(t('confirm.delete'))) return
+    const orphaned = Object.values(project.docs)
+      .filter((d) => d.personIds.includes(id) && d.personIds.every((x) => x === id))
+      .map((d) => d.id)
     update((pr) => {
       const people: Record<string, Person> = {}
       for (const p of Object.values(pr.people)) {
@@ -196,10 +204,15 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
         }
       }
       const docs: Record<string, DocMeta> = {}
-      for (const d of Object.values(pr.docs)) docs[d.id] = { ...d, personIds: d.personIds.filter((x) => x !== id) }
+      for (const d of Object.values(pr.docs)) {
+        const nextIds = d.personIds.filter((x) => x !== id)
+        if (nextIds.length > 0) docs[d.id] = { ...d, personIds: nextIds }
+      }
       const rest = Object.keys(people)
       return { ...pr, people, docs, focusId: pr.focusId === id ? rest[0] ?? null : pr.focusId }
     })
+    orphaned.forEach((docId) => removeDoc(docId))
+    onClose()
   }
 
   const docs = Object.values(project.docs).filter((d) => d.personIds.includes(id))
@@ -209,7 +222,10 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
     <div className="editor">
       <div className="editor-actions">
         <button onClick={() => onFocus(id)}>🌳 {t('p.focus')}</button>
-        <IconButton icon="🗑️" label={t('p.delete')} className="danger" tipAlign="right" onClick={remove} />
+        <div className="editor-actions-right">
+          <IconButton icon="🗑️" label={t('p.delete')} className="danger" tipAlign="right" onClick={remove} />
+          <IconButton icon="✕" label={t('p.close')} className="close-btn" tipAlign="right" onClick={onClose} />
+        </div>
       </div>
 
       <div className="name-block">
@@ -225,7 +241,7 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
       <div className="name-block">
         <h4>
           {t('name.alt')}
-          {!person.alt.lastName && !person.alt.firstName && !person.alt.patronymic && (
+          {!person.alt.lastName && !person.alt.firstName && !person.alt.patronymic && !person.alt.maidenName && (
             <button
               className="ghost"
               onClick={() => setAlt({ lastName: person.lastName, firstName: person.firstName, patronymic: person.patronymic, maidenName: person.maidenName })}
@@ -251,6 +267,25 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
               {t('p.sex.' + s)}
             </button>
           ))}
+        </div>
+      </label>
+      <label className="field">
+        <span>{t('p.status')}</span>
+        <div className="seg">
+          {(['alive', 'deceased', 'unknown'] as LifeStatus[]).map((st) => {
+            const active = lifeStatus(person) === st
+            const label = st === 'unknown' ? t('p.status.unknown') : t(`p.status.${st}.${person.sex}`)
+            return (
+              <button
+                key={st}
+                className={active ? `on status-btn-${st}` : ''}
+                onClick={() => set({ status: st })}
+              >
+                {st === 'alive' ? <span className="status-dot-alive">● </span> : st === 'deceased' ? '† ' : ''}
+                {label}
+              </button>
+            )
+          })}
         </div>
       </label>
 

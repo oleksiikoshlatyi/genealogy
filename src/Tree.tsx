@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { childrenOf, fullName, shownForm, years, type Person, type Project } from './types'
+import { childrenOf, fullName, lifeStatus, shownForm, years, type Person, type Project } from './types'
 import { t } from './i18n'
+import { StatusBadge } from './PersonView'
 
-const CARD_W = 184
-const CARD_H = 74
+const CARD_W = 224
+const CARD_H = 86
 const GAP_X = 22
-const ROW = 128
+const ROW = 140
 
 interface Node {
   key: string
@@ -72,21 +73,60 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
   const box = useRef<HTMLDivElement>(null)
   const [view, setView] = useState({ x: 0, y: 0, k: 1 })
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null)
+  const sizeRef = useRef<{ w: number; h: number } | null>(null)
 
   useEffect(() => {
     const el = box.current
     if (!el) return
     const r = el.getBoundingClientRect()
+    sizeRef.current = { w: r.width, h: r.height }
     setView({ x: r.width / 2, y: r.height / 2, k: 1 })
   }, [focusId])
 
-  const onWheel = (e: React.WheelEvent) => {
-    const r = box.current!.getBoundingClientRect()
-    const mx = e.clientX - r.left
-    const my = e.clientY - r.top
+  // keep tree centered when canvas resizes (window resize or side panel open/close)
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver((entries) => {
+      const cr = entries[0]?.contentRect
+      if (!cr || cr.width === 0 || cr.height === 0) return
+      const prev = sizeRef.current
+      sizeRef.current = { w: cr.width, h: cr.height }
+      if (!prev) setView({ x: cr.width / 2, y: cr.height / 2, k: 1 })
+      else if (prev.w !== cr.width || prev.h !== cr.height)
+        setView((v) => ({ ...v, x: v.x + (cr.width - prev.w) / 2, y: v.y + (cr.height - prev.h) / 2 }))
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [focusId])
+
+  // non-passive wheel listener so trackpad zoom never bounces the page
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const r = el.getBoundingClientRect()
+      const mx = e.clientX - r.left
+      const my = e.clientY - r.top
+      setView((v) => {
+        const k = Math.min(2.5, Math.max(0.25, v.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)))
+        return { k, x: mx - ((mx - v.x) * k) / v.k, y: my - ((my - v.y) * k) / v.k }
+      })
+    }
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    return () => el.removeEventListener('wheel', handleWheel)
+  }, [focusId])
+
+  const zoomCenter = (factor: number) => {
+    const el = box.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const cx = r.width / 2
+    const cy = r.height / 2
     setView((v) => {
-      const k = Math.min(2.5, Math.max(0.25, v.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)))
-      return { k, x: mx - ((mx - v.x) * k) / v.k, y: my - ((my - v.y) * k) / v.k }
+      const k = Math.min(2.5, Math.max(0.25, v.k * factor))
+      return { k, x: cx - ((cx - v.x) * k) / v.k, y: cy - ((cy - v.y) * k) / v.k }
     })
   }
 
@@ -107,9 +147,8 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
     <div
       className="tree"
       ref={box}
-      onWheel={onWheel}
       onPointerDown={(e) => {
-        if ((e.target as HTMLElement).closest('.card')) return
+        if ((e.target as HTMLElement).closest('.card, .tree-zoom')) return
         drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
         ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
       }}
@@ -120,10 +159,11 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
       onPointerUp={() => (drag.current = null)}
     >
       <div className="tree-zoom">
-        <button onClick={() => setView((v) => ({ ...v, k: Math.min(2.5, v.k * 1.2) }))}>+</button>
-        <button onClick={() => setView((v) => ({ ...v, k: Math.max(0.25, v.k / 1.2) }))}>−</button>
+        <button title={t('tree.zoomIn')} aria-label={t('tree.zoomIn')} onClick={() => zoomCenter(1.2)}>+</button>
+        <button title={t('tree.zoomOut')} aria-label={t('tree.zoomOut')} onClick={() => zoomCenter(1 / 1.2)}>−</button>
         <button
           title={t('tree.center')}
+          aria-label={t('tree.center')}
           onClick={() => {
             const r = box.current!.getBoundingClientRect()
             setView({ x: r.width / 2, y: r.height / 2, k: 1 })
@@ -153,10 +193,12 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
           const photo = p.photoDocId ? photoUrl(p.photoDocId) : undefined
           const spouses = n.key === 'a0' ? p.spouseIds.map((id) => project.people[id]).filter(Boolean) : []
           const docCount = Object.values(project.docs).filter((d) => d.personIds.includes(p.id)).length
+          const st = lifeStatus(p)
+          const yr = years(p)
           return (
             <div
               key={n.key}
-              className={`card sex-${p.sex} ${p.id === selectedId ? 'selected' : ''} ${n.key === 'a0' ? 'focus' : ''}`}
+              className={`card sex-${p.sex} status-${st} ${p.id === selectedId ? 'selected' : ''} ${n.key === 'a0' ? 'focus' : ''}`}
               style={{ left: px(n) - CARD_W / 2, top: py(n) - CARD_H / 2, width: CARD_W, height: CARD_H }}
               onClick={() => onSelect(p.id)}
               onDoubleClick={() => onFocus(p.id)}
@@ -164,9 +206,14 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
             >
               {photo ? <img src={photo} alt="" /> : <div className="avatar">{(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}</div>}
               <div className="card-body">
-                <div className="card-name">{[shownForm(p).lastName, shownForm(p).firstName].filter(Boolean).join(' ') || '—'}</div>
-                <div className="card-years">{years(p)}</div>
-                {spouses.length > 0 && <div className="card-spouse">⚭ {spouses.map((s) => fullName(s)).join(', ')}</div>}
+                <div className={`card-name ${docCount > 0 ? 'has-docs' : ''}`}>{[shownForm(p).lastName, shownForm(p).firstName].filter(Boolean).join(' ') || '—'}</div>
+                {(yr || st !== 'unknown') && (
+                  <div className="card-meta">
+                    {yr && <span className="card-years">{yr}</span>}
+                    <StatusBadge p={p} compact />
+                  </div>
+                )}
+                {spouses.length > 0 && <div className="card-spouse" title={spouses.map((s) => fullName(s)).join(', ')}>⚭ {spouses.map((s) => fullName(s)).join(', ')}</div>}
               </div>
               {docCount > 0 && <div className="card-docs" title={t('tree.docs')}>📎{docCount}</div>}
             </div>

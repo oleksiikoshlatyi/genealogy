@@ -2,6 +2,7 @@ import { t } from './i18n'
 import { getNameMode } from './names'
 
 export type Sex = 'M' | 'F' | 'U'
+export type LifeStatus = 'alive' | 'deceased' | 'unknown'
 
 export interface LifeEvent {
   date: string // free text: "1899-03-14", "около 1890", "до 1905"
@@ -29,6 +30,7 @@ export interface Person {
   nameLang: string // language / script of the original (document) spelling
   alt: NameForm // alternative spelling (e.g. modern / translated)
   sex: Sex
+  status: LifeStatus
   birth: LifeEvent
   baptism: LifeEvent
   death: LifeEvent
@@ -112,6 +114,7 @@ export function newPerson(patch: Partial<Person> = {}): Person {
     nameLang: '',
     alt: emptyName(),
     sex: 'U',
+    status: 'unknown',
     birth: emptyEvent(),
     baptism: emptyEvent(),
     death: emptyEvent(),
@@ -165,8 +168,19 @@ export function searchText(p: Person): string {
 /** Fill fields added in later versions so older saved projects keep working. */
 export function normalizeProject(p: Project): Project {
   const people: Record<string, Person> = {}
-  for (const [id, x] of Object.entries(p.people ?? {})) people[id] = { ...x, nameLang: x.nameLang ?? '', alt: { ...emptyName(), ...(x.alt ?? {}) } }
+  for (const [id, x] of Object.entries(p.people ?? {})) {
+    const rawStatus = x.status
+    const status: LifeStatus = rawStatus === 'alive' || rawStatus === 'deceased' || rawStatus === 'unknown' ? rawStatus : 'unknown'
+    people[id] = { ...x, status, nameLang: x.nameLang ?? '', alt: { ...emptyName(), ...(x.alt ?? {}) } }
+  }
   return { ...p, people, sources: p.sources ?? {} }
+}
+
+/** Effective life status: explicit choice, or deceased if death date/place is filled. */
+export function lifeStatus(p: Person): LifeStatus {
+  if (p.status === 'alive' || p.status === 'deceased') return p.status
+  if (p.death.date.trim() || p.death.place.trim()) return 'deceased'
+  return 'unknown'
 }
 
 export function years(p: Person): string {
@@ -177,7 +191,8 @@ export function years(p: Person): string {
   const b = y(p.birth.date || p.baptism.date)
   const d = y(p.death.date)
   if (!b && !d) return ''
-  return `${b || '?'} – ${d}`
+  if (d) return `${b || '?'} – ${d}`
+  return lifeStatus(p) === 'deceased' ? `${b} – ?` : b
 }
 
 export function childrenOf(project: Project, id: string): Person[] {

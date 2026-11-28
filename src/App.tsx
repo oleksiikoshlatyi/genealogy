@@ -23,6 +23,7 @@ export function App() {
   const nameMode = useNameMode()
   const [project, setProject] = useState<Project | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [listOpen, setListOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
@@ -57,7 +58,7 @@ export function App() {
   useEffect(() => {
     loadProject().then((p) => {
       setProject(p)
-      setSelectedId(p.focusId)
+      setSelectedId(window.innerWidth > 900 ? p.focusId : null)
     }, fail)
   }, [fail])
 
@@ -129,6 +130,13 @@ export function App() {
 
   const removeDoc = async (docId: string) => {
     await deleteFile(docId).catch(fail)
+    setUrls((prev) => {
+      if (!prev[docId]) return prev
+      URL.revokeObjectURL(prev[docId])
+      const next = { ...prev }
+      delete next[docId]
+      return next
+    })
     update((p) => {
       const docs = { ...p.docs }
       delete docs[docId]
@@ -154,7 +162,8 @@ export function App() {
     Object.values(urls).forEach((u) => URL.revokeObjectURL(u))
     setUrls({})
     setProject(p)
-    setSelectedId(p.focusId)
+    setSelectedId(window.innerWidth > 900 ? p.focusId : null)
+    setListOpen(false)
   }
 
   return (
@@ -218,9 +227,10 @@ export function App() {
               if (f)
                 run('…', async () => {
                   const p = await importProjectZip(f)
+                  Object.values(urls).forEach((u) => URL.revokeObjectURL(u))
                   setUrls({})
                   setProject(p)
-                  setSelectedId(p.focusId)
+                  setSelectedId(window.innerWidth > 900 ? p.focusId : null)
                 })
             }}
           />
@@ -228,11 +238,27 @@ export function App() {
       </header>
 
       <main>
-        <aside className="list">
-          <input className="search" placeholder={t('list.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <aside className={`list ${listOpen ? 'open' : ''}`}>
+          <div className="list-head">
+            <input className="search" placeholder={t('list.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <button type="button" className="x list-close" aria-label={t('p.close')} onClick={() => setListOpen(false)}>
+              ×
+            </button>
+          </div>
           <div className="list-items">
             {people.map((p) => (
-              <button key={p.id} className={`list-item ${p.id === selectedId ? 'on' : ''}`} onClick={() => setSelectedId(p.id)} onDoubleClick={() => focus(p.id)}>
+              <button
+                key={p.id}
+                className={`list-item ${p.id === selectedId ? 'on' : ''}`}
+                onClick={() => {
+                  setSelectedId(p.id)
+                  setListOpen(false)
+                }}
+                onDoubleClick={() => {
+                  focus(p.id)
+                  setListOpen(false)
+                }}
+              >
                 <span className={`dot sex-${p.sex}`} />
                 <span className="li-text">
                   <span className="li-name" title={fullName(p)}>{fullName(p)}</span>
@@ -245,6 +271,11 @@ export function App() {
         </aside>
 
         <section className="canvas">
+          {Object.keys(project.people).length > 0 && (
+            <button type="button" className="mobile-list-btn" title={t('list.toggle')} aria-label={t('list.toggle')} onClick={() => setListOpen(true)}>
+              👥
+            </button>
+          )}
           <Tree
             emptyActions={
               <>
@@ -272,6 +303,7 @@ export function App() {
               update={update}
               onPick={setSelectedId}
               onFocus={focus}
+              onClose={() => setSelectedId(null)}
               docUrl={(d) => urls[d.id]}
               addFiles={addFiles}
               removeDoc={removeDoc}

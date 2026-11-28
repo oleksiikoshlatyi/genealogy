@@ -1,6 +1,23 @@
 // Read-only person card + documents. Used by the exported mini-site and as a part of the editor.
-import { childrenOf, fullName, joinName, otherForm, shownForm, sourceLabel, type DocMeta, type Person, type Project, type Source } from './types'
+import { childrenOf, fullName, joinName, lifeStatus, otherForm, shownForm, sourceLabel, type DocMeta, type Person, type Project, type Source } from './types'
 import { t } from './i18n'
+
+export function statusLabel(p: Person): string {
+  const st = lifeStatus(p)
+  if (st === 'unknown') return ''
+  return t(`p.status.${st}.${p.sex}`)
+}
+
+export function StatusBadge({ p, compact }: { p: Person; compact?: boolean }) {
+  const st = lifeStatus(p)
+  if (st === 'unknown') return null
+  const label = statusLabel(p)
+  return (
+    <span className={`status-pill status-${st} ${compact ? 'compact' : ''}`} title={label}>
+      {st === 'alive' ? '●' : '†'} {label}
+    </span>
+  )
+}
 
 export function PersonLink({ p, onPick }: { p?: Person; onPick: (id: string) => void }) {
   if (!p) return <span className="muted">{t('p.none')}</span>
@@ -16,16 +33,26 @@ export function DocThumb({ d, url }: { d: DocMeta; url?: string }) {
   return <div className="doc-thumb doc-thumb-file">{d.mime === 'application/pdf' ? 'PDF' : 'FILE'}</div>
 }
 
+/** Allow only http(s) links; bare domains get https:// prepended. */
+function safeHref(raw: string | undefined): string | undefined {
+  const s = (raw ?? '').trim()
+  if (!s) return undefined
+  if (/^https?:\/\//i.test(s)) return s
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(s)) return 'https://' + s
+  return undefined
+}
+
 export function SourceLine({ s, page }: { s?: Source; page?: string }) {
   if (!s) return null
   const extra = [s.author && s.title ? s.author : '', s.publisher && (s.title || s.author) ? s.publisher : '', s.year].filter(Boolean).join(', ')
+  const href = safeHref(s.url)
   return (
     <div className="doc-source">
       <span className="muted">{t('src.view')} ({t('src.kind.' + s.kind).toLowerCase()}):</span> <b>{sourceLabel(s)}</b>
       {extra && ` — ${extra}`}
       {page && ` · ${page}`}
-      {s.url && (
-        <a href={s.url} target="_blank" rel="noreferrer">
+      {href && (
+        <a href={href} target="_blank" rel="noreferrer">
           ↗
         </a>
       )}
@@ -35,6 +62,7 @@ export function SourceLine({ s, page }: { s?: Source; page?: string }) {
 }
 
 export function DocView({ d, url, source }: { d: DocMeta; url?: string; source?: Source }) {
+  const extHref = safeHref(d.url)
   return (
     <div className="doc">
       <a href={url} target="_blank" rel="noreferrer">
@@ -47,8 +75,8 @@ export function DocView({ d, url, source }: { d: DocMeta; url?: string; source?:
           {d.archive && ` · ${d.archive}`}
           {d.reference && ` · ${d.reference}`}
         </div>
-        {d.url && (
-          <a className="small" href={d.url} target="_blank" rel="noreferrer">
+        {extHref && (
+          <a className="small" href={extHref} target="_blank" rel="noreferrer">
             {t('doc.url')} ↗
           </a>
         )}
@@ -106,6 +134,9 @@ export function PersonView({
       {shownForm(person).maidenName && <div className="muted">({t('p.maidenName').toLowerCase()}: {shownForm(person).maidenName})</div>}
       <OtherName person={person} />
       {person.altNames && <div className="muted small">{person.altNames}</div>}
+      <div className="pv-status">
+        <StatusBadge p={person} />
+      </div>
       <div className="section">
         <Event label={t('p.birth')} e={person.birth} />
         <Event label={t('p.baptism')} e={person.baptism} />

@@ -142,6 +142,18 @@ const ru: Record<string, string> = {
   'name.langPh': 'напр. дореформ., польский',
   'name.altLangPh': 'напр. украинский',
   'menu.newTip': 'Новое пустое дерево (текущее будет удалено из браузера)',
+  'p.close': 'Закрыть панель',
+  'tree.zoomIn': 'Увеличить',
+  'tree.zoomOut': 'Уменьшить',
+  'list.toggle': 'Список людей',
+  'p.status': 'Статус',
+  'p.status.alive.M': 'Жив',
+  'p.status.alive.F': 'Жива',
+  'p.status.alive.U': 'Жив(а)',
+  'p.status.deceased.M': 'Умер',
+  'p.status.deceased.F': 'Умерла',
+  'p.status.deceased.U': 'Умер(ла)',
+  'p.status.unknown': 'Не указано',
 }
 
 const uk: Record<string, string> = {
@@ -278,6 +290,18 @@ const uk: Record<string, string> = {
   'name.langPh': 'напр. дореформ., польська',
   'name.altLangPh': 'напр. українська',
   'menu.newTip': 'Нове порожнє дерево (поточне буде видалено з браузера)',
+  'p.close': 'Закрити панель',
+  'tree.zoomIn': 'Збільшити',
+  'tree.zoomOut': 'Зменшити',
+  'list.toggle': 'Список людей',
+  'p.status': 'Статус',
+  'p.status.alive.M': 'Живий',
+  'p.status.alive.F': 'Жива',
+  'p.status.alive.U': 'Жив(а)',
+  'p.status.deceased.M': 'Помер',
+  'p.status.deceased.F': 'Померла',
+  'p.status.deceased.U': 'Помер(ла)',
+  'p.status.unknown': 'Не вказано',
 }
 
 const en: Record<string, string> = {
@@ -414,6 +438,18 @@ const en: Record<string, string> = {
   'name.langPh': 'e.g. pre-reform Russian, Polish',
   'name.altLangPh': 'e.g. Ukrainian',
   'menu.newTip': 'New empty tree (removes the current one from this browser)',
+  'p.close': 'Close panel',
+  'tree.zoomIn': 'Zoom in',
+  'tree.zoomOut': 'Zoom out',
+  'list.toggle': 'People list',
+  'p.status': 'Status',
+  'p.status.alive.M': 'Living',
+  'p.status.alive.F': 'Living',
+  'p.status.alive.U': 'Living',
+  'p.status.deceased.M': 'Deceased',
+  'p.status.deceased.F': 'Deceased',
+  'p.status.deceased.U': 'Deceased',
+  'p.status.unknown': 'Unknown',
 }
 
 const DICTS: Record<Lang, Record<string, string>> = { ru, uk, en }

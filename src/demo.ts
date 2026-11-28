@@ -15,9 +15,9 @@ export function demoProject(): Project {
   const maria = add({ lastName: 'Вербицкая', firstName: 'Мария', maidenName: 'Гаврилюк', sex: 'F', birth: { date: '1893', place: 'с. Ольшаны' }, death: { date: '1971', place: 'г. Каменск' } })
   add({ lastName: 'Вербицкая', firstName: 'Ольга', patronymic: 'Ивановна', sex: 'F', birth: { date: '1892', place: 'с. Ясенево' }, fatherId: ivan.id, motherId: anna.id })
   const petro = add({ lastName: 'Вербицкий', firstName: 'Пётр', patronymic: 'Степанович', sex: 'M', birth: { date: '1915', place: 'с. Ясенево' }, death: { date: '1989', place: 'г. Каменск' }, fatherId: stepan.id, motherId: maria.id })
-  add({ lastName: 'Вербицкая', firstName: 'Евдокия', patronymic: 'Степановна', sex: 'F', birth: { date: '1919', place: 'с. Ясенево' }, fatherId: stepan.id, motherId: maria.id })
-  const nina = add({ lastName: 'Вербицкая', firstName: 'Нина', maidenName: 'Олейник', sex: 'F', birth: { date: '1921', place: '' } })
-  add({ lastName: 'Вербицкий', firstName: 'Андрей', patronymic: 'Петрович', sex: 'M', birth: { date: '1948', place: 'г. Каменск' }, fatherId: petro.id, motherId: nina.id })
+  add({ lastName: 'Вербицкая', firstName: 'Евдокия', patronymic: 'Степановна', sex: 'F', status: 'deceased', birth: { date: '1919', place: 'с. Ясенево' }, fatherId: stepan.id, motherId: maria.id })
+  const nina = add({ lastName: 'Вербицкая', firstName: 'Нина', maidenName: 'Олейник', sex: 'F', status: 'deceased', birth: { date: '1921', place: '' } })
+  add({ lastName: 'Вербицкий', firstName: 'Андрей', patronymic: 'Петрович', sex: 'M', status: 'alive', birth: { date: '1948', place: 'г. Каменск' }, fatherId: petro.id, motherId: nina.id })
   const link = (a: Person, b: Person) => {
     a.spouseIds.push(b.id)
     b.spouseIds.push(a.id)

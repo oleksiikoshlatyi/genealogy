@@ -2,7 +2,8 @@
 import { useMemo, useState } from 'react'
 import { Tree } from './Tree'
 import { PersonView } from './PersonView'
-import { fullName, searchText, years } from './types'
+import { IconButton } from './IconButton'
+import { fullName, normalizeProject, searchText, years } from './types'
 import { useNameMode } from './names'
 import { NameSwitch } from './NameSwitch'
 import type { SiteData } from './exporter'
@@ -21,24 +22,32 @@ export function Viewer() {
   useLang()
   const nameMode = useNameMode()
   const data = window.__GENEALOGY__
+  const project = useMemo(() => (data ? normalizeProject(data.project) : null), [data])
   const [focusId, setFocusId] = useState<string | null>(data?.project.focusId ?? null)
-  const [selectedId, setSelectedId] = useState<string | null>(data?.project.focusId ?? null)
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    typeof window !== 'undefined' && window.innerWidth <= 900 ? null : data?.project.focusId ?? null,
+  )
+  const [listOpen, setListOpen] = useState(false)
   const [query, setQuery] = useState('')
   const people = useMemo(() => {
-    if (!data) return []
+    if (!project) return []
     const q = query.trim().toLowerCase()
-    return Object.values(data.project.people)
+    return Object.values(project.people)
       .filter((p) => !q || searchText(p).includes(q))
       .sort((a, b) => fullName(a).localeCompare(fullName(b)))
-  }, [data, query, nameMode])
+  }, [project, query, nameMode])
 
-  if (!data) return <div className="loading">{t('viewer.noData')}</div>
-  const { project, docPaths } = data
+  if (!data || !project) return <div className="loading">{t('viewer.noData')}</div>
+  const { docPaths } = data
   const selected = selectedId ? project.people[selectedId] : undefined
-  const pick = (id: string) => setSelectedId(id)
+  const pick = (id: string) => {
+    setSelectedId(id)
+    setListOpen(false)
+  }
   const focus = (id: string) => {
     setFocusId(id)
     setSelectedId(id)
+    setListOpen(false)
   }
 
   return (
@@ -54,8 +63,13 @@ export function Viewer() {
         </div>
       </header>
       <main>
-        <aside className="list">
-          <input className="search" placeholder={t('list.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <aside className={`list ${listOpen ? 'open' : ''}`}>
+          <div className="list-head">
+            <input className="search" placeholder={t('list.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <button type="button" className="x list-close" aria-label={t('p.close')} onClick={() => setListOpen(false)}>
+              ×
+            </button>
+          </div>
           <div className="list-items">
             {people.map((p) => (
               <button key={p.id} className={`list-item ${p.id === selectedId ? 'on' : ''}`} onClick={() => pick(p.id)} onDoubleClick={() => focus(p.id)}>
@@ -69,20 +83,24 @@ export function Viewer() {
           </div>
         </aside>
         <section className="canvas">
+          {Object.keys(project.people).length > 0 && (
+            <button type="button" className="mobile-list-btn" title={t('list.toggle')} aria-label={t('list.toggle')} onClick={() => setListOpen(true)}>
+              👥
+            </button>
+          )}
           <Tree project={project} focusId={focusId} selectedId={selectedId} onSelect={pick} onFocus={focus} photoUrl={(id) => docPaths[id]} />
         </section>
-        <aside className="panel">
-          {selected ? (
-            <>
+        {selected && (
+          <aside className="panel">
+            <div className="editor-actions">
               <button className="ghost" onClick={() => focus(selected.id)}>
                 🌳 {t('p.focus')}
               </button>
-              <PersonView project={project} person={selected} onPick={pick} docUrl={(d) => docPaths[d.id]} />
-            </>
-          ) : (
-            <div className="muted">{t('viewer.select')}</div>
-          )}
-        </aside>
+              <IconButton icon="✕" label={t('p.close')} className="close-btn" tipAlign="right" onClick={() => setSelectedId(null)} />
+            </div>
+            <PersonView project={project} person={selected} onPick={pick} docUrl={(d) => docPaths[d.id]} />
+          </aside>
+        )}
       </main>
     </div>
   )
