@@ -1,0 +1,3 @@
+title = "genealogy gitleaks config"
+[extend]
+useDefault = true

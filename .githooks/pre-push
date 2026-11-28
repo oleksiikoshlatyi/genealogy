@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# stdin: <local ref> <local sha> <remote ref> <remote sha>
+set -e
+z=0000000000000000000000000000000000000000
+while read -r lref lsha rref rsha; do
+  [[ "$lsha" == "$z" ]] && continue          # branch deletion
+  "$(git rev-parse --show-toplevel)/guard/guard.sh" --range "$rsha" "$lsha"
+  "$(git rev-parse --show-toplevel)/guard/guard.sh" --tree "$lsha"
+done
