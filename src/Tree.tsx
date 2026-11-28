@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { childrenOf, fullName, lifeStatus, shownForm, years, type Person, type Project } from './types'
+import { childrenOf, displayDate, fullName, lifeStatus, shownForm, type Person, type Project } from './types'
 import { t } from './i18n'
 import { LifeHeart, statusLabel } from './PersonView'
 import { canAddRelative, type RelativeKind } from './relatives'
 
-const CARD_W = 224
-const CARD_H = 92
+const CARD_W = 248
+const CARD_H = 104
 const GAP_X = 22
-const ROW = 146
+const ROW = 158
 
 interface Node {
   key: string
@@ -346,7 +346,11 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
           const spouses = n.key === 'a0' ? p.spouseIds.map((id) => project.people[id]).filter(Boolean) : []
           const docCount = Object.values(project.docs).filter((d) => d.personIds.includes(p.id)).length
           const st = lifeStatus(p)
-          const yr = years(p)
+          // birth: full date + place (falls back to baptism); death: date only
+          const useBapt = !p.birth.date.trim() && !p.birth.place.trim() && !!(p.baptism.date.trim() || p.baptism.place.trim())
+          const bEv = useBapt ? p.baptism : p.birth
+          const birthLine = [displayDate(bEv.date), bEv.place.trim()].filter(Boolean).join(', ')
+          const deathLine = displayDate(p.death.date)
           return (
             <div
               key={n.key}
@@ -383,7 +387,18 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
               {photo ? <img src={photo} alt="" /> : <div className="avatar">{(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}</div>}
               <div className="card-body">
                 <div className={`card-name ${docCount > 0 ? 'has-docs' : ''}`}>{fullName(p)}</div>
-                {yr && <div className="card-years">{yr}</div>}
+                {birthLine && (
+                  <div className="card-line card-birth" title={`${t(useBapt ? 'p.baptism' : 'p.birth')}: ${birthLine}`}>
+                    <span className="card-sym">{useBapt ? '≈' : '*'}</span>
+                    {birthLine}
+                  </div>
+                )}
+                {deathLine && (
+                  <div className="card-line" title={`${t('p.death')}: ${deathLine}`}>
+                    <span className="card-sym">†</span>
+                    {deathLine}
+                  </div>
+                )}
                 {spouses.length > 0 && <div className="card-spouse" title={spouses.map((s) => fullName(s)).join(', ')}>⚭ {spouses.map((s) => fullName(s)).join(', ')}</div>}
               </div>
               {docCount > 0 && <div className="card-docs" title={t('tree.docs')}>📎{docCount}</div>}

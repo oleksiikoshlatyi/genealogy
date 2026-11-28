@@ -195,6 +195,14 @@ export function years(p: Person): string {
   return lifeStatus(p) === 'deceased' ? `${b} – ?` : b
 }
 
+/** Free-text date for display: ISO parts become DD.MM.YYYY / MM.YYYY, everything else stays as typed. */
+export function displayDate(s: string): string {
+  return s
+    .trim()
+    .replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3.$2.$1')
+    .replace(/(\d{4})-(\d{2})(?![\d-])/g, '$2.$1')
+}
+
 export function childrenOf(project: Project, id: string): Person[] {
   return Object.values(project.people)
     .filter((c) => c.fatherId === id || c.motherId === id)
