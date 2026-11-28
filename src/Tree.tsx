@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { getMarriage, marriageLine } from './types'
 import { childrenOf, defaultCardFields, displayDate, fullName, joinName, lifeStatus, otherForm, shownForm, type CardFields, type Person, type Project } from './types'
 import { t } from './i18n'
 import { LifeHeart, statusLabel } from './PersonView'
@@ -132,8 +133,19 @@ function cardLines(p: Person, f: CardFields, project: Project, isFocus: boolean)
     out.push({ key: k, sym: t('card.' + k), text, title: `${t('p.' + k)}: ${v}`, more: text !== v })
   }
   if (f.spouse && isFocus) {
-    const s = p.spouseIds.map((id) => project.people[id]).filter(Boolean).map((x) => fullName(x)).join(', ')
-    if (s) out.push({ key: 'spouse', sym: '⚭', text: s, title: s })
+    const parts = p.spouseIds
+      .map((id) => project.people[id])
+      .filter(Boolean)
+      .map((x) => {
+        const m = getMarriage(project, p.id, x.id)
+        const d = displayDate(m.date)
+        return { short: (d ? d + ' ' : '') + fullName(x), full: fullName(x) + (marriageLine(m) ? ` (⚭ ${marriageLine(m)})` : '') }
+      })
+    if (parts.length) {
+      const text = parts.map((x) => x.short).join(', ')
+      const full = parts.map((x) => x.full).join('; ')
+      out.push({ key: 'spouse', sym: '⚭', text, title: `${t('p.spouses')}: ${full}` })
+    }
   }
   return out
 }

@@ -199,5 +199,9 @@
  "p.status.deceased.M": "Zosnulý",
  "p.status.deceased.F": "Zosnulá",
  "p.status.deceased.U": "Zosnulý/-á",
- "p.status.unknown": "Neznámy"
+ "p.status.unknown": "Neznámy",
+ "marr.date": "Dátum sobáša",
+ "marr.place": "Miesto sobáša",
+ "marr.divorce": "Rozvod (dátum)",
+ "marr.divorced": "rozvod"
 }

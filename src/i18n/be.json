@@ -199,5 +199,9 @@
  "p.status.deceased.M": "Памёр",
  "p.status.deceased.F": "Памерла",
  "p.status.deceased.U": "Няма ў жывых",
- "p.status.unknown": "Не пазначана"
+ "p.status.unknown": "Не пазначана",
+ "marr.date": "Дата шлюбу",
+ "marr.place": "Месца вянчання / рэгістрацыі",
+ "marr.divorce": "Развод (дата)",
+ "marr.divorced": "развод"
 }

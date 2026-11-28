@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { vocabulary } from './vocab'
 import { addRelative as addRelativeTo, type RelativeKind } from './relatives'
+import { getMarriage, marriageKey, type Marriage } from './types'
 import { childrenOf, fullName, lifeStatus, newId, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type LifeStatus, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
 import { t } from './i18n'
 import { DocThumb, LifeHeart, PersonLink } from './PersonView'
@@ -166,11 +167,19 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
       return { ...pr, people: { ...pr.people, [id]: { ...a, spouseIds: [...a.spouseIds, other] }, [other]: { ...b, spouseIds: [...b.spouseIds, id] } } }
     })
   }
+  const setMarriage = (other: string, patch: Partial<Marriage>) =>
+    update((pr) => {
+      const k = marriageKey(id, other)
+      return { ...pr, marriages: { ...(pr.marriages ?? {}), [k]: { ...getMarriage(pr, id, other), ...patch } } }
+    })
   const unlinkSpouse = (other: string) =>
     update((pr) => {
       const a = pr.people[id], b = pr.people[other]
+      const marriages = { ...(pr.marriages ?? {}) }
+      delete marriages[marriageKey(id, other)]
       return {
         ...pr,
+        marriages,
         people: { ...pr.people, [id]: { ...a, spouseIds: a.spouseIds.filter((x) => x !== other) }, [other]: { ...b, spouseIds: b.spouseIds.filter((x) => x !== id) } },
       }
     })
@@ -197,7 +206,8 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
         if (nextIds.length > 0) docs[d.id] = { ...d, personIds: nextIds }
       }
       const rest = Object.keys(people)
-      return { ...pr, people, docs, focusId: pr.focusId === id ? rest[0] ?? null : pr.focusId }
+      const marriages = Object.fromEntries(Object.entries(pr.marriages ?? {}).filter(([k]) => !k.split('|').includes(id)))
+      return { ...pr, people, docs, marriages, focusId: pr.focusId === id ? rest[0] ?? null : pr.focusId }
     })
     orphaned.forEach((docId) => removeDoc(docId))
     onClose()
@@ -326,14 +336,33 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
       <div className="rel rel-list">
         <span>{t('p.spouses')}</span>
         <div>
-          {person.spouseIds.map((s) => (
-            <div key={s} className="chip">
-              <PersonLink p={project.people[s]} onPick={onPick} />
-              <button className="x" onClick={() => unlinkSpouse(s)}>
-                ×
-              </button>
-            </div>
-          ))}
+          {person.spouseIds.map((s) => {
+            const m = getMarriage(project, id, s)
+            return (
+              <div key={s} className="spouse-row">
+                <div className="chip">
+                  <PersonLink p={project.people[s]} onPick={onPick} />
+                  <button className="x" onClick={() => unlinkSpouse(s)}>
+                    ×
+                  </button>
+                </div>
+                <div className="marriage-grid">
+                  <label>
+                    <span>{t('marr.date')}</span>
+                    <input placeholder={t('p.date')} value={m.date} onChange={(e) => setMarriage(s, { date: e.target.value })} />
+                  </label>
+                  <label>
+                    <span>{t('marr.divorce')}</span>
+                    <input value={m.divorceDate} onChange={(e) => setMarriage(s, { divorceDate: e.target.value })} />
+                  </label>
+                  <label className="wide">
+                    <span>{t('marr.place')}</span>
+                    <input value={m.place} onChange={(e) => setMarriage(s, { place: e.target.value })} />
+                  </label>
+                </div>
+              </div>
+            )
+          })}
           <div className="row">
             <button onClick={() => addRelative('spouse')}>{t('p.addSpouse')}</button>
             {linkSpouse ? (

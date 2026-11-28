@@ -199,5 +199,9 @@
  "p.status.deceased.M": "Elhunyt",
  "p.status.deceased.F": "Elhunyt",
  "p.status.deceased.U": "Elhunyt",
- "p.status.unknown": "Ismeretlen"
+ "p.status.unknown": "Ismeretlen",
+ "marr.date": "Házasságkötés dátuma",
+ "marr.place": "Házasságkötés helye",
+ "marr.divorce": "Válás (dátum)",
+ "marr.divorced": "válás"
 }

@@ -1,6 +1,6 @@
 import { t } from './i18n'
 // GEDCOM 5.5.1 import / export — runs entirely in the browser.
-import { emptyProject, lifeStatus, newPerson, newSource, SOURCE_KINDS, type LifeEvent, type Person, type Project, type SourceKind } from './types'
+import { getMarriage, marriageKey, emptyProject, lifeStatus, newPerson, newSource, SOURCE_KINDS, type LifeEvent, type Person, type Project, type SourceKind } from './types'
 import { extOf } from './store'
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
@@ -160,6 +160,11 @@ export function exportGedcom(p: Project, opts: { docPath?: (docId: string) => st
     L.push(`0 ${fref[i]} FAM`)
     if (f.h) L.push(`1 HUSB ${iref.get(f.h)}`)
     if (f.w) L.push(`1 WIFE ${iref.get(f.w)}`)
+    if (f.h && f.w) {
+      const m = getMarriage(p, f.h, f.w)
+      ev('MARR', { date: m.date, place: m.place })
+      if (m.divorceDate) ev('DIV', { date: m.divorceDate, place: '' })
+    }
     for (const k of f.kids) L.push(`1 CHIL ${iref.get(k)}`)
   })
   sources.forEach((x) => {
@@ -318,6 +323,14 @@ export function importGedcom(text: string, title = t('ged.defaultTitle')): GedIm
     if (h && w) {
       if (!h.spouseIds.includes(w.id)) h.spouseIds.push(w.id)
       if (!w.spouseIds.includes(h.id)) w.spouseIds.push(h.id)
+      const marr = child(f, 'MARR')
+      const div = child(f, 'DIV')
+      const m = {
+        date: fromGedDate(childVal(marr, 'DATE')),
+        place: childVal(marr, 'PLAC'),
+        divorceDate: fromGedDate(childVal(div, 'DATE')),
+      }
+      if (m.date || m.place || m.divorceDate) p.marriages = { ...(p.marriages ?? {}), [marriageKey(h.id, w.id)]: m }
     }
     for (const c of f.kids.filter((k) => k.tag === 'CHIL')) {
       const kid = byRef.get(c.value.trim())

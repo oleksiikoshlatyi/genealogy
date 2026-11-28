@@ -22,6 +22,10 @@ export const LANGS: { code: Lang; short: string; label: string }[] = [
 ]
 
 const ru: Record<string, string> = {
+  'marr.date': 'Дата брака',
+  'marr.place': 'Место венчания / регистрации',
+  'marr.divorce': 'Развод (дата)',
+  'marr.divorced': 'развод',
   'app.title': 'Родословная',
   'app.local': 'Данные хранятся только в этом браузере',
   'menu.new': 'Новый',
@@ -226,6 +230,10 @@ const ru: Record<string, string> = {
 }
 
 const uk: Record<string, string> = {
+  'marr.date': 'Дата шлюбу',
+  'marr.place': 'Місце вінчання / реєстрації',
+  'marr.divorce': 'Розлучення (дата)',
+  'marr.divorced': 'розлучення',
   'app.title': 'Родовід',
   'app.local': 'Дані зберігаються лише в цьому браузері',
   'menu.new': 'Новий',
@@ -430,6 +438,10 @@ const uk: Record<string, string> = {
 }
 
 const en: Record<string, string> = {
+  'marr.date': 'Marriage date',
+  'marr.place': 'Marriage place',
+  'marr.divorce': 'Divorce (date)',
+  'marr.divorced': 'divorced',
   'app.title': 'Family Tree',
   'app.local': 'Data is stored only in this browser',
   'menu.new': 'New',

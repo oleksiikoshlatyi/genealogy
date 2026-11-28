@@ -199,5 +199,9 @@
  "p.status.deceased.M": "Zmarły",
  "p.status.deceased.F": "Zmarła",
  "p.status.deceased.U": "Zmarły(-a)",
- "p.status.unknown": "Nieznany"
+ "p.status.unknown": "Nieznany",
+ "marr.date": "Data ślubu",
+ "marr.place": "Miejsce ślubu",
+ "marr.divorce": "Rozwód (data)",
+ "marr.divorced": "rozwód"
 }

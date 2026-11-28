@@ -1,5 +1,5 @@
 // Fictional demo family (invented names and places) — safe for a public repo.
-import { emptyProject, newPerson, newSource, type Person, type Project } from './types'
+import { emptyMarriage, emptyProject, marriageKey, newPerson, newSource, type Marriage, type Person, type Project } from './types'
 
 export function demoProject(): Project {
   const p = emptyProject()
@@ -18,13 +18,14 @@ export function demoProject(): Project {
   add({ lastName: 'Вербицкая', firstName: 'Евдокия', patronymic: 'Степановна', alt: { lastName: 'Вербицька', firstName: 'Євдокія', patronymic: 'Степанівна', maidenName: '', lang: 'украинский' }, sex: 'F', status: 'deceased', birth: { date: '1919', place: 'с. Ясенево, Каменский уезд, Подольская губерния' }, fatherId: stepan.id, motherId: maria.id })
   const nina = add({ lastName: 'Вербицкая', firstName: 'Нина', maidenName: 'Олейник', alt: { lastName: 'Вербицька', firstName: 'Ніна', patronymic: '', maidenName: 'Олійник', lang: 'украинский' }, sex: 'F', status: 'deceased', birth: { date: '1921', place: 'г. Каменск, Подольская губерния, УССР' } })
   add({ lastName: 'Вербицкий', firstName: 'Андрей', patronymic: 'Петрович', alt: { lastName: 'Вербицький', firstName: 'Андрій', patronymic: 'Петрович', maidenName: '', lang: 'украинский' }, sex: 'M', status: 'alive', birth: { date: '1948', place: 'г. Каменск, Винницкая область, УССР, СССР' }, fatherId: petro.id, motherId: nina.id })
-  const link = (a: Person, b: Person) => {
+  const link = (a: Person, b: Person, m?: Partial<Marriage>) => {
     a.spouseIds.push(b.id)
     b.spouseIds.push(a.id)
+    if (m) p.marriages = { ...(p.marriages ?? {}), [marriageKey(a.id, b.id)]: { ...emptyMarriage(), ...m } }
   }
-  link(ivan, anna)
-  link(stepan, maria)
-  link(petro, nina)
+  link(ivan, anna, { date: '1885-10-20', place: 'церковь св. Николая, с. Ясенево, Каменский уезд, Подольская губерния' })
+  link(stepan, maria, { date: '1914-01-26', place: 'церковь св. Николая, с. Ясенево, Каменский уезд, Подольская губерния' })
+  link(petro, nina, { date: '1946-06-15', place: 'ЗАГС г. Каменск, Винницкая область, УССР' })
   const book = newSource({ kind: 'book', title: 'Ясенево: история села (вымышленная книга)', author: 'А. Н. Примерный', publisher: 'Каменск', year: '1998' })
   p.sources[book.id] = book
   p.focusId = stepan.id

@@ -199,5 +199,9 @@
  "p.status.deceased.M": "Decedat",
  "p.status.deceased.F": "Decedată",
  "p.status.deceased.U": "Decedat(ă)",
- "p.status.unknown": "Necunoscut"
+ "p.status.unknown": "Necunoscut",
+ "marr.date": "Data căsătoriei",
+ "marr.place": "Locul căsătoriei",
+ "marr.divorce": "Divorț (data)",
+ "marr.divorced": "divorț"
 }

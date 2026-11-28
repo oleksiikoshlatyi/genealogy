@@ -99,7 +99,27 @@ export interface Project {
   updatedAt: string
   /** what tree cards show (missing keys = defaults) */
   cardFields?: CardFields
+  /** marriage events keyed by marriageKey(a, b) */
+  marriages?: Record<string, Marriage>
 }
+
+/** A marriage of two people (the spouse link itself lives in Person.spouseIds). */
+export interface Marriage {
+  date: string // free text like LifeEvent.date
+  place: string
+  divorceDate: string
+}
+export const emptyMarriage = (): Marriage => ({ date: '', place: '', divorceDate: '' })
+/** Order-independent key of a couple. */
+export const marriageKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
+export const getMarriage = (p: Project, a: string, b: string): Marriage => ({ ...emptyMarriage(), ...(p.marriages?.[marriageKey(a, b)] ?? {}) })
+/** "26.01.1914, с. Ясенево; развод 1930" for display. */
+export function marriageLine(m: Marriage): string {
+  const main = [displayDate(m.date), m.place.trim()].filter(Boolean).join(', ')
+  const div = m.divorceDate.trim() ? `${t('marr.divorced')} ${displayDate(m.divorceDate)}` : ''
+  return [main, div].filter(Boolean).join('; ')
+}
+export const hasMarriageData = (m: Marriage) => !!(m.date.trim() || m.place.trim() || m.divorceDate.trim())
 
 export type CardFieldKey =
   | 'photo'
@@ -192,6 +212,7 @@ export function emptyProject(): Project {
     focusId: null,
     updatedAt: new Date().toISOString(),
     cardFields: defaultCardFields(),
+    marriages: {},
   }
 }
 
@@ -235,7 +256,7 @@ export function normalizeProject(p: Project): Project {
       religion: x.religion ?? '',
     }
   }
-  return { ...p, people, sources: p.sources ?? {}, cardFields: { ...defaultCardFields(), ...(p.cardFields ?? {}) } }
+  return { ...p, people, sources: p.sources ?? {}, cardFields: { ...defaultCardFields(), ...(p.cardFields ?? {}) }, marriages: p.marriages ?? {} }
 }
 
 /** Effective life status: explicit choice, or deceased if death date/place is filled. */

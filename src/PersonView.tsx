@@ -1,4 +1,5 @@
 // Read-only person card + documents. Used by the exported mini-site and as a part of the editor.
+import { getMarriage, marriageLine } from './types'
 import { childrenOf, fullName, joinName, lifeStatus, otherForm, shownForm, sourceLabel, type DocMeta, type Person, type Project, type Source } from './types'
 import { t } from './i18n'
 
@@ -201,11 +202,16 @@ export function PersonView({
           <div className="kv">
             <span>{t('p.spouses')}</span>
             <div>
-              {person.spouseIds.map((id) => (
-                <div key={id}>
-                  <PersonLink p={P[id]} onPick={onPick} />
-                </div>
-              ))}
+              {person.spouseIds.map((id) => {
+                const m = getMarriage(project, person.id, id)
+                const line = marriageLine(m)
+                return (
+                  <div key={id}>
+                    <PersonLink p={P[id]} onPick={onPick} />
+                    {line && <div className="pv-marriage">⚭ {line}</div>}
+                  </div>
+                )
+              })}
             </div>
           </div>
         )}
