@@ -330,16 +330,25 @@ a { color: var(--accent); }
 .card-line.more::after { content: ' …'; opacity: 0.7; }
 .tree-zoomed { position: absolute; left: 0; top: 0; }
 
-/* language dropdown: native <select> stretched invisibly over a compact "🌐 UA ▾" face */
-.lang-select {
-  position: relative; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 8px;
-  padding: 3px 8px; font-size: 12px; background: var(--surface); cursor: pointer; white-space: nowrap;
+/* language dropdown: button + list that always opens downward */
+.lang-select { position: relative; display: inline-flex; }
+.lang-select-btn {
+  display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 8px;
+  padding: 3px 8px; font-size: 12px; background: var(--surface); white-space: nowrap;
 }
-.lang-select:hover, .lang-select:focus-within { border-color: var(--accent); }
-.lang-select-globe { font-size: 13px; line-height: 1; }
+.lang-select-btn:hover, .lang-select-btn[aria-expanded='true'] { border-color: var(--accent); }
 .lang-select-code { font-weight: 600; }
 .lang-select-caret { color: var(--muted); font-size: 10px; }
-.lang-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 14px; }
+.lang-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 80; list-style: none; margin: 0; padding: 4px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  min-width: 190px; max-height: min(70vh, 360px); overflow-y: auto; outline: none;
+}
+.lang-menu li { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13.5px; white-space: nowrap; }
+.lang-menu li.active { background: var(--accent-soft); }
+.lang-menu li.on { font-weight: 600; }
+.lang-check { width: 14px; color: var(--accent); flex: none; }
+.lang-short { margin-left: auto; padding-left: 12px; font-size: 11px; color: var(--muted); }
 
 /* marriage fields under each spouse in the editor */
 .spouse-row { margin-bottom: 8px; }
@@ -370,3 +379,4 @@ a { color: var(--accent); }
 .gps-issues ul { margin: 4px 0 0; padding-left: 18px; }
 .card-warn { position: absolute; left: 6px; top: 3px; font-size: 11px; line-height: 1; cursor: help; z-index: 2; }
 
+@media (max-width: 460px) { .toolbar { gap: 0 !important; column-gap: 0 !important; } .toolbar .icon-btn { padding: 5px 3px; font-size: 16px; } .toolbar .sep { display: none; } .toolbar .primary { padding: 6px 10px; margin-right: 4px; } }
