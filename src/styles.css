@@ -313,3 +313,17 @@ a { color: var(--accent); }
 .card-name.has-other .nm-main { text-decoration: underline dotted var(--line-strong); text-underline-offset: 3px; }
 .card-name.has-other:hover .nm-main { display: none; }
 .card-name.has-other:hover .nm-other { display: inline; color: var(--accent); }
+
+/* full text of a card line on hover */
+.card-tip {
+  position: absolute; z-index: 15; max-width: 320px; pointer-events: none; background: var(--text); color: #fff;
+  font-size: 12px; line-height: 1.35; padding: 6px 9px; border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  white-space: normal; overflow-wrap: anywhere;
+}
+
+/* name switch: allow the instant tooltip to leave the rounded box */
+.name-switch { overflow: visible; }
+.name-switch .switch-label { border-radius: 8px 0 0 8px; }
+.name-switch button { position: relative; }
+.name-switch button:last-child { border-radius: 0 8px 8px 0; }
+.name-switch [data-tip]::after { white-space: nowrap; max-width: none; }

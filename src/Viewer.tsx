@@ -58,7 +58,7 @@ export function Viewer() {
           <span className="badge">{t('viewer.badge')}</span>
         </div>
         <div className="prefs">
-          <NameSwitch />
+          <NameSwitch project={project} />
           <LangSwitch />
         </div>
       </header>

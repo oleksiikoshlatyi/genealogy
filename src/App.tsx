@@ -210,7 +210,7 @@ export function App() {
           <input className="title-input" title={t('app.rename')} placeholder={t('app.defaultTitle')} value={project.title} onChange={(e) => update((p) => ({ ...p, title: e.target.value }))} />
         </div>
         <div className="prefs">
-          <NameSwitch />
+          <NameSwitch project={project} />
           <LangSwitch />
         </div>
         <nav className="toolbar">

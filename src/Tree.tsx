@@ -190,6 +190,15 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
 
   // ---- card context menu ----
   const [menu, setMenu] = useState<Menu | null>(null)
+  // instant popover with the full text of a card line (places get truncated on the card)
+  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null)
+  const showTip = (e: React.MouseEvent<HTMLElement>, text: string) => {
+    const el = box.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const lr = e.currentTarget.getBoundingClientRect()
+    setTip({ text, x: Math.max(8, Math.min(lr.left - r.left, r.width - 328)), y: lr.bottom - r.top + 4 })
+  }
   const longPress = useRef<number | null>(null)
   const cancelLongPress = () => {
     if (longPress.current !== null) window.clearTimeout(longPress.current)
@@ -339,6 +348,7 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
       className="tree"
       ref={box}
       onPointerDown={(e) => {
+        setTip(null)
         if ((e.target as HTMLElement).closest('.tree-zoom, .tree-menu, .card-add')) return
         cancelLongPress()
         const cardEl = (e.target as HTMLElement).closest<HTMLElement>('.card')
@@ -479,7 +489,6 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
                     }
                   : undefined
               }
-              title={t(onAddRelative ? 'tree.dblclickEdit' : 'tree.dblclick')}
             >
               {onAddRelative && (
                 <button
@@ -497,7 +506,13 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
                 </button>
               )}
               {fields.photo &&
-                (photo ? <img src={photo} alt="" /> : <div className="avatar">{(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}</div>)}
+                (photo ? (
+                  <img src={photo} alt="" title={t(onAddRelative ? 'tree.dblclickEdit' : 'tree.dblclick')} />
+                ) : (
+                  <div className="avatar" title={t(onAddRelative ? 'tree.dblclickEdit' : 'tree.dblclick')}>
+                    {(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}
+                  </div>
+                ))}
               <div className="card-body">
                 {(() => {
                   // hovering the name swaps it with the other spelling (original <-> alternative)
@@ -513,7 +528,12 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
                   )
                 })()}
                 {lines.map((l, i) => (
-                  <div key={l.key} className={`card-line ${l.cls ?? ''} ${i === lines.length - 1 ? 'last' : ''}`} title={l.title}>
+                  <div
+                    key={l.key}
+                    className={`card-line ${l.cls ?? ''} ${i === lines.length - 1 ? 'last' : ''}`}
+                    onMouseEnter={(e) => showTip(e, l.title)}
+                    onMouseLeave={() => setTip(null)}
+                  >
                     {l.sym && <span className="card-sym">{l.sym}</span>}
                     {l.text}
                   </div>
@@ -529,6 +549,11 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
           )
         })}
       </div>
+      {tip && !menu && (
+        <div className="card-tip" style={{ left: tip.x, top: tip.y }}>
+          {tip.text}
+        </div>
+      )}
       {menu && onAddRelative && project.people[menu.personId] && (
         <div className="tree-menu" role="menu" style={{ left: menu.x, top: menu.y, width: MENU_W }} onContextMenu={(e) => e.preventDefault()}>
           <div className="tree-menu-title">{fullName(project.people[menu.personId])}</div>
