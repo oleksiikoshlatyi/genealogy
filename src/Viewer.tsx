@@ -2,7 +2,9 @@
 import { useMemo, useState } from 'react'
 import { Tree } from './Tree'
 import { PersonView } from './PersonView'
-import { fullName, years } from './types'
+import { fullName, searchText, years } from './types'
+import { useNameMode } from './names'
+import { NameSwitch } from './NameSwitch'
 import type { SiteData } from './exporter'
 import { initLang, t, useLang } from './i18n'
 import { LangSwitch } from './LangSwitch'
@@ -17,6 +19,7 @@ declare global {
 
 export function Viewer() {
   useLang()
+  const nameMode = useNameMode()
   const data = window.__GENEALOGY__
   const [focusId, setFocusId] = useState<string | null>(data?.project.focusId ?? null)
   const [selectedId, setSelectedId] = useState<string | null>(data?.project.focusId ?? null)
@@ -25,9 +28,9 @@ export function Viewer() {
     if (!data) return []
     const q = query.trim().toLowerCase()
     return Object.values(data.project.people)
-      .filter((p) => !q || `${fullName(p)} ${p.maidenName} ${p.altNames}`.toLowerCase().includes(q))
+      .filter((p) => !q || searchText(p).includes(q))
       .sort((a, b) => fullName(a).localeCompare(fullName(b)))
-  }, [data, query])
+  }, [data, query, nameMode])
 
   if (!data) return <div className="loading">{t('viewer.noData')}</div>
   const { project, docPaths } = data
@@ -46,6 +49,7 @@ export function Viewer() {
         </div>
         <nav>
           <span className="badge">{t('viewer.badge')}</span>
+          <NameSwitch />
           <LangSwitch />
         </nav>
       </header>

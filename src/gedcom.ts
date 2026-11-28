@@ -102,9 +102,25 @@ export function exportGedcom(p: Project, opts: { docPath?: (docId: string) => st
     L.push(`1 NAME ${given} /${x.lastName}/`.replace(/\s+\/\//, ' //'))
     if (x.firstName) L.push(`2 GIVN ${given}`)
     if (x.lastName) L.push(`2 SURN ${x.lastName}`)
+    if (x.nameLang) L.push(`2 _LANG ${x.nameLang}`)
     if (x.maidenName) {
       L.push(`1 NAME ${given} /${x.maidenName}/`)
       L.push('2 TYPE birth')
+    }
+    const a = x.alt
+    if (a && (a.lastName || a.firstName || a.patronymic || a.maidenName)) {
+      const ag = [a.firstName, a.patronymic].filter(Boolean).join(' ')
+      L.push(`1 NAME ${ag} /${a.lastName}/`.replace(/\s+\/\//, ' //'))
+      L.push('2 TYPE aka')
+      if (ag) L.push(`2 GIVN ${ag}`)
+      if (a.lastName) L.push(`2 SURN ${a.lastName}`)
+      L.push('2 _ALT Y')
+      if (a.lang) L.push(`2 _LANG ${a.lang}`)
+      if (a.maidenName) {
+        L.push(`1 NAME ${ag} /${a.maidenName}/`)
+        L.push('2 TYPE birth')
+        L.push('2 _ALT Y')
+      }
     }
     if (x.altNames) L.push(...textLines(1, '_ALTNAMES', x.altNames))
     L.push(`1 SEX ${x.sex}`)
@@ -204,7 +220,10 @@ export function importGedcom(text: string, title = t('ged.defaultTitle')): GedIm
   let skippedMedia = 0
 
   for (const r of roots.filter((r) => r.tag === 'INDI')) {
-    const names = r.kids.filter((k) => k.tag === 'NAME')
+    const isAlt = (n: GNode) => childVal(n, '_ALT') === 'Y'
+    const allNames = r.kids.filter((k) => k.tag === 'NAME')
+    const names = allNames.filter((n) => !isAlt(n))
+    const altNames = allNames.filter(isAlt)
     const main = names.find((n) => !/birth|maiden/i.test(childVal(n, 'TYPE'))) ?? names[0]
     const parseName = (n?: GNode) => {
       if (!n) return { given: '', surname: '' }
@@ -216,6 +235,17 @@ export function importGedcom(text: string, title = t('ged.defaultTitle')): GedIm
     const nm = parseName(main)
     const maiden = names.filter((n) => n !== main).map(parseName).find((x) => x.surname && x.surname !== nm.surname)
     const [firstName, ...rest] = nm.given.split(/\s+/)
+    const altMain = altNames.find((n) => !/birth|maiden/i.test(childVal(n, 'TYPE')))
+    const altMaiden = altNames.find((n) => /birth|maiden/i.test(childVal(n, 'TYPE')))
+    const an = parseName(altMain)
+    const [altFirst, ...altRest] = an.given.split(/\s+/)
+    const alt = {
+      lastName: an.surname,
+      firstName: altFirst ?? '',
+      patronymic: altRest.join(' '),
+      maidenName: altMaiden ? parseName(altMaiden).surname : '',
+      lang: altMain ? childVal(altMain, '_LANG') : '',
+    }
     const evt = (tag: string): LifeEvent => {
       const e = child(r, tag)
       return { date: fromGedDate(childVal(e, 'DATE')), place: childVal(e, 'PLAC') }
@@ -227,6 +257,8 @@ export function importGedcom(text: string, title = t('ged.defaultTitle')): GedIm
       lastName: nm.surname,
       maidenName: maiden?.surname ?? '',
       altNames: childVal(r, '_ALTNAMES'),
+      nameLang: main ? childVal(main, '_LANG') : '',
+      alt,
       sex: sex === 'M' || sex === 'F' ? sex : 'U',
       birth: evt('BIRT'),
       baptism: child(r, 'CHR') ? evt('CHR') : evt('BAPM'),

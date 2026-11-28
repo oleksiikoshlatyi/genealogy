@@ -125,6 +125,15 @@ const ru: Record<string, string> = {
   'src.kind.oral': 'Устный рассказ',
   'src.kind.other': 'Другое',
   'src.p': 'с.',
+  'names.label': 'Имена:',
+  'names.orig': 'как в документах',
+  'names.alt': 'альтернативные',
+  'names.hint': 'Какое написание имён показывать в дереве, списке и карточках',
+  'name.orig': 'Имя как в документах',
+  'name.alt': 'Альтернативное написание',
+  'name.lang': 'Язык / письмо (напр. русский дореформенный, польский, латынь)',
+  'name.altLang': 'Язык альтернативного написания (напр. украинский)',
+  'name.copy': 'Скопировать из оригинала',
 }
 
 const uk: Record<string, string> = {
@@ -244,6 +253,15 @@ const uk: Record<string, string> = {
   'src.kind.oral': 'Усна розповідь',
   'src.kind.other': 'Інше',
   'src.p': 'с.',
+  'names.label': 'Імена:',
+  'names.orig': 'як у документах',
+  'names.alt': 'альтернативні',
+  'names.hint': 'Яке написання імен показувати в дереві, списку та картках',
+  'name.orig': 'Ім’я як у документах',
+  'name.alt': 'Альтернативне написання',
+  'name.lang': 'Мова / письмо (напр. російська дореформена, польська, латина)',
+  'name.altLang': 'Мова альтернативного написання (напр. українська)',
+  'name.copy': 'Скопіювати з оригіналу',
 }
 
 const en: Record<string, string> = {
@@ -363,6 +381,15 @@ const en: Record<string, string> = {
   'src.kind.oral': 'Oral account',
   'src.kind.other': 'Other',
   'src.p': 'p.',
+  'names.label': 'Names:',
+  'names.orig': 'as in documents',
+  'names.alt': 'alternative',
+  'names.hint': 'Which spelling of names to show in the tree, list and cards',
+  'name.orig': 'Name as in documents',
+  'name.alt': 'Alternative spelling',
+  'name.lang': 'Language / script (e.g. pre-reform Russian, Polish, Latin)',
+  'name.altLang': 'Language of the alternative spelling (e.g. Ukrainian)',
+  'name.copy': 'Copy from original',
 }
 
 const DICTS: Record<Lang, Record<string, string>> = { ru, uk, en }

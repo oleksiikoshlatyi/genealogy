@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { childrenOf, fullName, years, type Person, type Project } from './types'
+import { childrenOf, fullName, shownForm, years, type Person, type Project } from './types'
 import { t } from './i18n'
 
 const CARD_W = 184
@@ -150,9 +150,9 @@ export function Tree({ project, focusId, selectedId, onSelect, onFocus, photoUrl
               onDoubleClick={() => onFocus(p.id)}
               title={t('tree.dblclick')}
             >
-              {photo ? <img src={photo} alt="" /> : <div className="avatar">{(p.firstName || p.lastName || '?')[0]}</div>}
+              {photo ? <img src={photo} alt="" /> : <div className="avatar">{(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}</div>}
               <div className="card-body">
-                <div className="card-name">{[p.lastName, p.firstName].filter(Boolean).join(' ') || '—'}</div>
+                <div className="card-name">{[shownForm(p).lastName, shownForm(p).firstName].filter(Boolean).join(' ') || '—'}</div>
                 <div className="card-years">{years(p)}</div>
                 {spouses.length > 0 && <div className="card-spouse">⚭ {spouses.map((s) => fullName(s)).join(', ')}</div>}
               </div>

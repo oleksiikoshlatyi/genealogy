@@ -1,5 +1,5 @@
 // Read-only person card + documents. Used by the exported mini-site and as a part of the editor.
-import { childrenOf, fullName, sourceLabel, type DocMeta, type Person, type Project, type Source } from './types'
+import { childrenOf, fullName, joinName, otherForm, shownForm, sourceLabel, type DocMeta, type Person, type Project, type Source } from './types'
 import { t } from './i18n'
 
 export function PersonLink({ p, onPick }: { p?: Person; onPick: (id: string) => void }) {
@@ -64,6 +64,18 @@ export function DocView({ d, url, source }: { d: DocMeta; url?: string; source?:
   )
 }
 
+function OtherName({ person }: { person: Person }) {
+  const o = otherForm(person)
+  if (!o) return null
+  return (
+    <div className="other-name">
+      {joinName(o)}
+      {o.maidenName && ` (${o.maidenName})`}
+      {o.lang && <span className="muted small"> · {o.lang}</span>}
+    </div>
+  )
+}
+
 function Event({ label, e }: { label: string; e: { date: string; place: string } }) {
   if (!e.date && !e.place) return null
   return (
@@ -91,7 +103,8 @@ export function PersonView({
   return (
     <div className="person-view">
       <h2>{fullName(person)}</h2>
-      {person.maidenName && <div className="muted">({t('p.maidenName').toLowerCase()}: {person.maidenName})</div>}
+      {shownForm(person).maidenName && <div className="muted">({t('p.maidenName').toLowerCase()}: {shownForm(person).maidenName})</div>}
+      <OtherName person={person} />
       {person.altNames && <div className="muted small">{person.altNames}</div>}
       <div className="section">
         <Event label={t('p.birth')} e={person.birth} />

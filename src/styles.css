@@ -165,3 +165,9 @@ a { color: var(--accent); }
 .source-box .muted { margin-bottom: 8px; }
 .doc-source { font-size: 12px; margin-top: 2px; }
 .doc-source a { margin-left: 4px; }
+
+.switch-label { font-size: 12px; color: var(--muted); padding: 4px 6px 4px 9px; align-self: center; }
+.other-name { font-size: 14px; margin: 2px 0 4px; }
+.name-block { border: 1px solid var(--line); border-radius: 8px; padding: 10px 10px 0; margin-bottom: 10px; }
+.name-block h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.name-block h4 button { font-weight: 400; font-size: 12px; padding: 2px 8px; }

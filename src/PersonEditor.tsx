@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { childrenOf, fullName, newId, newPerson, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type Person, type Project, type Sex, type Source, type SourceKind } from './types'
+import { childrenOf, emptyName, fullName, newId, newPerson, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
 import { t } from './i18n'
 import { DocThumb, PersonLink } from './PersonView'
 
@@ -129,10 +129,14 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
   const setEv = (k: 'birth' | 'baptism' | 'death', f: 'date' | 'place', v: string) => set({ [k]: { ...person[k], [f]: v } } as Partial<Person>)
   const setDoc = (docId: string, patch: Partial<DocMeta>) => update((pr) => ({ ...pr, docs: { ...pr.docs, [docId]: { ...pr.docs[docId], ...patch } } }))
   const [linkSpouse, setLinkSpouse] = useState(false)
+  const setAlt = (patch: Partial<NameForm>) => set({ alt: { ...person.alt, ...patch } })
 
   const addRelative = (kind: 'father' | 'mother' | 'spouse' | 'child') => {
-    const lastName = kind === 'father' || kind === 'child' ? (person.sex === 'M' || kind === 'father' ? person.lastName : '') : ''
+    const inherit = kind === 'father' || kind === 'child' ? person.sex === 'M' || kind === 'father' : false
+    const lastName = inherit ? person.lastName : ''
     const np = newPerson({
+      nameLang: person.nameLang,
+      alt: { ...emptyName(), lastName: inherit ? person.alt.lastName : '', lang: person.alt.lang },
       sex: kind === 'father' ? 'M' : kind === 'mother' ? 'F' : kind === 'spouse' ? (person.sex === 'M' ? 'F' : person.sex === 'F' ? 'M' : 'U') : 'U',
       lastName,
     })
@@ -209,11 +213,35 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
         </button>
       </div>
 
-      <div className="grid2">
-        <Field label={t('p.lastName')} value={person.lastName} onChange={(v) => set({ lastName: v })} />
-        <Field label={t('p.firstName')} value={person.firstName} onChange={(v) => set({ firstName: v })} />
-        <Field label={t('p.patronymic')} value={person.patronymic} onChange={(v) => set({ patronymic: v })} />
-        <Field label={t('p.maidenName')} value={person.maidenName} onChange={(v) => set({ maidenName: v })} />
+      <div className="name-block">
+        <h4>{t('name.orig')}</h4>
+        <div className="grid2">
+          <Field label={t('p.lastName')} value={person.lastName} onChange={(v) => set({ lastName: v })} />
+          <Field label={t('p.firstName')} value={person.firstName} onChange={(v) => set({ firstName: v })} />
+          <Field label={t('p.patronymic')} value={person.patronymic} onChange={(v) => set({ patronymic: v })} />
+          <Field label={t('p.maidenName')} value={person.maidenName} onChange={(v) => set({ maidenName: v })} />
+        </div>
+        <Field label={t('name.lang')} value={person.nameLang} onChange={(v) => set({ nameLang: v })} />
+      </div>
+      <div className="name-block">
+        <h4>
+          {t('name.alt')}
+          {!person.alt.lastName && !person.alt.firstName && !person.alt.patronymic && (
+            <button
+              className="ghost"
+              onClick={() => setAlt({ lastName: person.lastName, firstName: person.firstName, patronymic: person.patronymic, maidenName: person.maidenName })}
+            >
+              {t('name.copy')}
+            </button>
+          )}
+        </h4>
+        <div className="grid2">
+          <Field label={t('p.lastName')} value={person.alt.lastName} onChange={(v) => setAlt({ lastName: v })} />
+          <Field label={t('p.firstName')} value={person.alt.firstName} onChange={(v) => setAlt({ firstName: v })} />
+          <Field label={t('p.patronymic')} value={person.alt.patronymic} onChange={(v) => setAlt({ patronymic: v })} />
+          <Field label={t('p.maidenName')} value={person.alt.maidenName} onChange={(v) => setAlt({ maidenName: v })} />
+        </div>
+        <Field label={t('name.altLang')} value={person.alt.lang} onChange={(v) => setAlt({ lang: v })} />
       </div>
       <Field label={t('p.altNames')} value={person.altNames} onChange={(v) => set({ altNames: v })} />
       <label className="field">

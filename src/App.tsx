@@ -5,8 +5,10 @@ import { clearAll, deleteFile, download, exportProjectZip, getFile, importProjec
 import { exportSite, safeName } from './exporter'
 import { demoProject } from './demo'
 import { exportGedcom, importGedcom } from './gedcom'
-import { emptyProject, fullName, newPerson, years, type DocMeta, type Project } from './types'
+import { emptyProject, fullName, newPerson, searchText, years, type DocMeta, type Project } from './types'
 import { t, useLang } from './i18n'
+import { useNameMode } from './names'
+import { NameSwitch } from './NameSwitch'
 import { LangSwitch } from './LangSwitch'
 
 interface Toast {
@@ -17,6 +19,7 @@ interface Toast {
 
 export function App() {
   const lang = useLang()
+  const nameMode = useNameMode()
   useEffect(() => {
     document.title = t('app.title')
   }, [lang])
@@ -84,9 +87,9 @@ export function App() {
     if (!project) return []
     const q = query.trim().toLowerCase()
     return Object.values(project.people)
-      .filter((p) => !q || `${fullName(p)} ${p.maidenName} ${p.altNames}`.toLowerCase().includes(q))
+      .filter((p) => !q || searchText(p).includes(q))
       .sort((a, b) => fullName(a).localeCompare(fullName(b)))
-  }, [project, query])
+  }, [project, query, nameMode])
 
   if (!project) return <div className="loading">…</div>
 
@@ -194,6 +197,7 @@ export function App() {
             {t('menu.new')}
           </button>
           <span className="sep" />
+          <NameSwitch />
           <LangSwitch />
           <input
             ref={gedInput}

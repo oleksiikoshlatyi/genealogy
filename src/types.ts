@@ -1,4 +1,5 @@
 import { t } from './i18n'
+import { getNameMode } from './names'
 
 export type Sex = 'M' | 'F' | 'U'
 
@@ -7,6 +8,17 @@ export interface LifeEvent {
   place: string
 }
 
+/** One way of writing a person's name. */
+export interface NameForm {
+  lastName: string
+  firstName: string
+  patronymic: string
+  maidenName: string
+  lang: string // optional: language / script of this spelling
+}
+
+export const emptyName = (): NameForm => ({ lastName: '', firstName: '', patronymic: '', maidenName: '', lang: '' })
+
 export interface Person {
   id: string
   firstName: string
@@ -14,6 +26,8 @@ export interface Person {
   patronymic: string
   maidenName: string
   altNames: string // other spellings, comma separated
+  nameLang: string // language / script of the original (document) spelling
+  alt: NameForm // alternative spelling (e.g. modern / translated)
   sex: Sex
   birth: LifeEvent
   baptism: LifeEvent
@@ -95,6 +109,8 @@ export function newPerson(patch: Partial<Person> = {}): Person {
     patronymic: '',
     maidenName: '',
     altNames: '',
+    nameLang: '',
+    alt: emptyName(),
     sex: 'U',
     birth: emptyEvent(),
     baptism: emptyEvent(),
@@ -122,15 +138,35 @@ export function emptyProject(): Project {
   }
 }
 
+export const origForm = (p: Person): NameForm => ({ lastName: p.lastName, firstName: p.firstName, patronymic: p.patronymic, maidenName: p.maidenName, lang: p.nameLang ?? '' })
+export const hasName = (n: NameForm | undefined) => !!n && !!(n.lastName || n.firstName || n.patronymic || n.maidenName)
+export const joinName = (n: NameForm) => [n.lastName, n.firstName, n.patronymic].filter(Boolean).join(' ')
+
+/** Name form to display under the current mode; falls back to the original when there is no alternative. */
+export function shownForm(p: Person): NameForm {
+  return getNameMode() === 'alt' && hasName(p.alt) ? p.alt : origForm(p)
+}
+/** The other form (for a secondary line on the card), or null if there is none. */
+export function otherForm(p: Person): NameForm | null {
+  if (!hasName(p.alt)) return null
+  return getNameMode() === 'alt' ? origForm(p) : p.alt
+}
+
 export function fullName(p: Person | undefined): string {
   if (!p) return ''
-  const n = [p.lastName, p.firstName, p.patronymic].filter(Boolean).join(' ')
-  return n || '—'
+  return joinName(shownForm(p)) || '—'
+}
+
+/** Text to search in: every spelling of the name. */
+export function searchText(p: Person): string {
+  return [joinName(origForm(p)), p.maidenName, joinName(p.alt ?? emptyName()), p.alt?.maidenName, p.altNames].filter(Boolean).join(' ').toLowerCase()
 }
 
 /** Fill fields added in later versions so older saved projects keep working. */
 export function normalizeProject(p: Project): Project {
-  return { ...p, sources: p.sources ?? {} }
+  const people: Record<string, Person> = {}
+  for (const [id, x] of Object.entries(p.people ?? {})) people[id] = { ...x, nameLang: x.nameLang ?? '', alt: { ...emptyName(), ...(x.alt ?? {}) } }
+  return { ...p, people, sources: p.sources ?? {} }
 }
 
 export function years(p: Person): string {
