@@ -1,0 +1,30 @@
+// Fictional demo family (invented names and places) — safe for a public repo.
+import { emptyProject, newPerson, type Person, type Project } from './types'
+
+export function demoProject(): Project {
+  const p = emptyProject()
+  p.title = 'Демо: семья Вербицких (вымышленная)'
+  const add = (x: Partial<Person>) => {
+    const n = newPerson(x)
+    p.people[n.id] = n
+    return n
+  }
+  const ivan = add({ lastName: 'Вербицкий', firstName: 'Иван', patronymic: 'Петрович', sex: 'M', birth: { date: '1862', place: 'с. Ясенево' }, death: { date: '1931', place: 'с. Ясенево' }, occupation: 'земледелец' })
+  const anna = add({ lastName: 'Вербицкая', firstName: 'Анна', maidenName: 'Ковальчук', sex: 'F', birth: { date: 'около 1866', place: 'с. Дубки' }, death: { date: '1940', place: '' } })
+  const stepan = add({ lastName: 'Вербицкий', firstName: 'Степан', patronymic: 'Иванович', sex: 'M', birth: { date: '1889-03-14', place: 'с. Ясенево' }, baptism: { date: '1889-03-16', place: 'церковь св. Николая' }, death: { date: '1958', place: 'г. Каменск' }, fatherId: ivan.id, motherId: anna.id })
+  const maria = add({ lastName: 'Вербицкая', firstName: 'Мария', maidenName: 'Гаврилюк', sex: 'F', birth: { date: '1893', place: 'с. Ольшаны' }, death: { date: '1971', place: 'г. Каменск' } })
+  add({ lastName: 'Вербицкая', firstName: 'Ольга', patronymic: 'Ивановна', sex: 'F', birth: { date: '1892', place: 'с. Ясенево' }, fatherId: ivan.id, motherId: anna.id })
+  const petro = add({ lastName: 'Вербицкий', firstName: 'Пётр', patronymic: 'Степанович', sex: 'M', birth: { date: '1915', place: 'с. Ясенево' }, death: { date: '1989', place: 'г. Каменск' }, fatherId: stepan.id, motherId: maria.id })
+  add({ lastName: 'Вербицкая', firstName: 'Евдокия', patronymic: 'Степановна', sex: 'F', birth: { date: '1919', place: 'с. Ясенево' }, fatherId: stepan.id, motherId: maria.id })
+  const nina = add({ lastName: 'Вербицкая', firstName: 'Нина', maidenName: 'Олейник', sex: 'F', birth: { date: '1921', place: '' } })
+  add({ lastName: 'Вербицкий', firstName: 'Андрей', patronymic: 'Петрович', sex: 'M', birth: { date: '1948', place: 'г. Каменск' }, fatherId: petro.id, motherId: nina.id })
+  const link = (a: Person, b: Person) => {
+    a.spouseIds.push(b.id)
+    b.spouseIds.push(a.id)
+  }
+  link(ivan, anna)
+  link(stepan, maria)
+  link(petro, nina)
+  p.focusId = stepan.id
+  return p
+}

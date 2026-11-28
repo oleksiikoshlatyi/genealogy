@@ -1,0 +1,283 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Tree } from './Tree'
+import { PersonEditor, makeDoc } from './PersonEditor'
+import { clearAll, deleteFile, download, exportProjectZip, getFile, importProjectZip, loadProject, putFile, saveProject } from './store'
+import { exportSite, safeName } from './exporter'
+import { demoProject } from './demo'
+import { exportGedcom, importGedcom } from './gedcom'
+import { emptyProject, fullName, newPerson, years, type DocMeta, type Project } from './types'
+import { t } from './i18n'
+
+interface Toast {
+  id: number
+  kind: 'error' | 'info'
+  text: string
+}
+
+export function App() {
+  const [project, setProject] = useState<Project | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const fileInput = useRef<HTMLInputElement>(null)
+  const gedInput = useRef<HTMLInputElement>(null)
+
+  const toast = useCallback((kind: Toast['kind'], text: string) => {
+    const id = Date.now() + Math.random()
+    setToasts((ts) => [...ts, { id, kind, text }])
+    if (kind === 'info') setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 6000)
+  }, [])
+  const fail = useCallback((e: unknown) => toast('error', e instanceof Error ? e.message : String(e)), [toast])
+
+  useEffect(() => {
+    const onErr = (e: ErrorEvent) => fail(e.error ?? e.message)
+    const onRej = (e: PromiseRejectionEvent) => fail(e.reason)
+    window.addEventListener('error', onErr)
+    window.addEventListener('unhandledrejection', onRej)
+    return () => {
+      window.removeEventListener('error', onErr)
+      window.removeEventListener('unhandledrejection', onRej)
+    }
+  }, [fail])
+
+  useEffect(() => {
+    loadProject().then((p) => {
+      setProject(p)
+      setSelectedId(p.focusId)
+    }, fail)
+  }, [fail])
+
+  // autosave (debounced)
+  useEffect(() => {
+    if (!project) return
+    const h = setTimeout(() => saveProject(project).catch(fail), 400)
+    return () => clearTimeout(h)
+  }, [project, fail])
+
+  // object URLs for stored files
+  useEffect(() => {
+    if (!project) return
+    let alive = true
+    const missing = Object.keys(project.docs).filter((id) => !urls[id])
+    if (!missing.length) return
+    Promise.all(missing.map(async (id) => [id, await getFile(id)] as const)).then((pairs) => {
+      if (!alive) return
+      const add: Record<string, string> = {}
+      for (const [id, b] of pairs) if (b) add[id] = URL.createObjectURL(b)
+      if (Object.keys(add).length) setUrls((u) => ({ ...u, ...add }))
+    })
+    return () => {
+      alive = false
+    }
+  }, [project, urls])
+
+  const update = useCallback((fn: (p: Project) => Project) => setProject((p) => (p ? fn(p) : p)), [])
+
+  const people = useMemo(() => {
+    if (!project) return []
+    const q = query.trim().toLowerCase()
+    return Object.values(project.people)
+      .filter((p) => !q || `${fullName(p)} ${p.maidenName} ${p.altNames}`.toLowerCase().includes(q))
+      .sort((a, b) => fullName(a).localeCompare(fullName(b)))
+  }, [project, query])
+
+  if (!project) return <div className="loading">…</div>
+
+  const selected = selectedId ? project.people[selectedId] : undefined
+  const focus = (id: string) => {
+    update((p) => ({ ...p, focusId: id }))
+    setSelectedId(id)
+  }
+
+  const addPerson = () => {
+    const np = newPerson()
+    update((p) => ({ ...p, people: { ...p.people, [np.id]: np }, focusId: p.focusId ?? np.id }))
+    setSelectedId(np.id)
+  }
+
+  const addFiles = async (personId: string, files: FileList) => {
+    try {
+      const metas: DocMeta[] = []
+      for (const f of Array.from(files)) {
+        const m = makeDoc(personId, f)
+        await putFile(m.id, f)
+        metas.push(m)
+      }
+      update((p) => {
+        const docs = { ...p.docs }
+        for (const m of metas) docs[m.id] = m
+        return { ...p, docs }
+      })
+    } catch (e) {
+      fail(e)
+    }
+  }
+
+  const removeDoc = async (docId: string) => {
+    await deleteFile(docId).catch(fail)
+    update((p) => {
+      const docs = { ...p.docs }
+      delete docs[docId]
+      const ppl = { ...p.people }
+      for (const x of Object.values(ppl)) if (x.photoDocId === docId) ppl[x.id] = { ...x, photoDocId: null }
+      return { ...p, docs, people: ppl }
+    })
+  }
+
+  const run = async (label: string, fn: () => Promise<void>) => {
+    setBusy(label)
+    try {
+      await fn()
+    } catch (e) {
+      fail(e)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const reset = async (p: Project) => {
+    await clearAll()
+    Object.values(urls).forEach((u) => URL.revokeObjectURL(u))
+    setUrls({})
+    setProject(p)
+    setSelectedId(p.focusId)
+  }
+
+  return (
+    <div className="app">
+      <header>
+        <div className="brand">
+          <img src="./favicon.svg" alt="" />
+          <input className="title-input" value={project.title} onChange={(e) => update((p) => ({ ...p, title: e.target.value }))} />
+        </div>
+        <nav>
+          <button className="primary" onClick={addPerson}>
+            {t('menu.addPerson')}
+          </button>
+          <button onClick={() => run(t('save.busy'), async () => download(await exportProjectZip(project), `${safeName(project.title)}.genealogy.zip`))}>
+            {t('menu.save')}
+          </button>
+          <button onClick={() => fileInput.current?.click()}>{t('menu.open')}</button>
+          <button
+            className="accent"
+            onClick={() =>
+              run(t('export.busy'), async () => {
+                download(await exportSite(project), `${safeName(project.title)}-site.zip`)
+                toast('info', t('export.done'))
+              })
+            }
+          >
+            {t('menu.export')}
+          </button>
+          <span className="sep" />
+          <button className="ghost" onClick={() => gedInput.current?.click()}>
+            {t('menu.gedImport')}
+          </button>
+          <button
+            className="ghost"
+            onClick={() => download(new Blob([exportGedcom(project)], { type: 'text/plain;charset=utf-8' }), `${safeName(project.title)}.ged`)}
+          >
+            {t('menu.gedExport')}
+          </button>
+          <span className="sep" />
+          <button className="ghost" onClick={() => confirm(t('confirm.demo')) && reset(demoProject())}>
+            {t('menu.demo')}
+          </button>
+          <button className="ghost" onClick={() => confirm(t('confirm.new')) && reset(emptyProject())}>
+            {t('menu.new')}
+          </button>
+          <input
+            ref={gedInput}
+            type="file"
+            accept=".ged,.gedcom,text/plain"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f && confirm(t('confirm.gedImport')))
+                run('…', async () => {
+                  const r = importGedcom(await f.text(), f.name.replace(/\.(ged|gedcom)$/i, ''))
+                  await reset(r.project)
+                  toast('info', t('ged.imported').replace('{p}', String(r.people)).replace('{f}', String(r.families)) + (r.skippedMedia ? ' ' + t('ged.media').replace('{n}', String(r.skippedMedia)) : ''))
+                })
+            }}
+          />
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".zip"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f)
+                run('…', async () => {
+                  const p = await importProjectZip(f)
+                  setUrls({})
+                  setProject(p)
+                  setSelectedId(p.focusId)
+                })
+            }}
+          />
+        </nav>
+      </header>
+
+      <main>
+        <aside className="list">
+          <input className="search" placeholder={t('list.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <div className="list-items">
+            {people.map((p) => (
+              <button key={p.id} className={`list-item ${p.id === selectedId ? 'on' : ''}`} onClick={() => setSelectedId(p.id)} onDoubleClick={() => focus(p.id)}>
+                <span className={`dot sex-${p.sex}`} />
+                <span className="li-name">{fullName(p)}</span>
+                <span className="li-years">{years(p)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="muted small footnote">🔒 {t('app.local')}</div>
+        </aside>
+
+        <section className="canvas">
+          <Tree
+            project={project}
+            focusId={project.focusId}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onFocus={focus}
+            photoUrl={(id) => urls[id]}
+          />
+        </section>
+
+        {selected && (
+          <aside className="panel">
+            <PersonEditor
+              key={selected.id}
+              project={project}
+              person={selected}
+              update={update}
+              onPick={setSelectedId}
+              onFocus={focus}
+              docUrl={(d) => urls[d.id]}
+              addFiles={addFiles}
+              removeDoc={removeDoc}
+            />
+          </aside>
+        )}
+      </main>
+
+      {busy && <div className="busy">{busy}</div>}
+      <div className="toasts">
+        {toasts.map((x) => (
+          <div key={x.id} className={`toast ${x.kind}`}>
+            <b>{x.kind === 'error' ? t('err.title') : 'ℹ'}</b> {x.text}
+            <button className="x" onClick={() => setToasts((ts) => ts.filter((y) => y.id !== x.id))}>
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

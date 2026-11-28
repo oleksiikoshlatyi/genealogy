@@ -1,0 +1,314 @@
+import { useState } from 'react'
+import { childrenOf, fullName, newId, newPerson, type DocKind, type DocMeta, type Person, type Project, type Sex } from './types'
+import { t } from './i18n'
+import { DocThumb, PersonLink } from './PersonView'
+
+type Update = (fn: (p: Project) => Project) => void
+
+interface Props {
+  project: Project
+  person: Person
+  update: Update
+  onPick: (id: string) => void
+  onFocus: (id: string) => void
+  docUrl: (d: DocMeta) => string | undefined
+  addFiles: (personId: string, files: FileList) => void
+  removeDoc: (docId: string) => void
+}
+
+const KINDS: DocKind[] = ['birth', 'baptism', 'marriage', 'death', 'census', 'photo', 'other']
+
+function Field({ label, value, onChange, multiline }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {multiline ? <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={3} /> : <input value={value} onChange={(e) => onChange(e.target.value)} />}
+    </label>
+  )
+}
+
+function PersonSelect({ project, value, exclude, sex, onChange }: { project: Project; value: string | null; exclude: string; sex?: Sex; onChange: (id: string | null) => void }) {
+  const options = Object.values(project.people)
+    .filter((p) => p.id !== exclude && (!sex || p.sex === sex || p.sex === 'U'))
+    .sort((a, b) => fullName(a).localeCompare(fullName(b)))
+  return (
+    <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+      <option value="">{t('p.none')}</option>
+      {options.map((p) => (
+        <option key={p.id} value={p.id}>
+          {fullName(p)}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+export function PersonEditor({ project, person, update, onPick, onFocus, docUrl, addFiles, removeDoc }: Props) {
+  const id = person.id
+  const set = (patch: Partial<Person>) => update((pr) => ({ ...pr, people: { ...pr.people, [id]: { ...pr.people[id], ...patch } } }))
+  const setEv = (k: 'birth' | 'baptism' | 'death', f: 'date' | 'place', v: string) => set({ [k]: { ...person[k], [f]: v } } as Partial<Person>)
+  const setDoc = (docId: string, patch: Partial<DocMeta>) => update((pr) => ({ ...pr, docs: { ...pr.docs, [docId]: { ...pr.docs[docId], ...patch } } }))
+  const [linkSpouse, setLinkSpouse] = useState(false)
+
+  const addRelative = (kind: 'father' | 'mother' | 'spouse' | 'child') => {
+    const lastName = kind === 'father' || kind === 'child' ? (person.sex === 'M' || kind === 'father' ? person.lastName : '') : ''
+    const np = newPerson({
+      sex: kind === 'father' ? 'M' : kind === 'mother' ? 'F' : kind === 'spouse' ? (person.sex === 'M' ? 'F' : person.sex === 'F' ? 'M' : 'U') : 'U',
+      lastName,
+    })
+    update((pr) => {
+      const people = { ...pr.people, [np.id]: np }
+      const me = { ...people[id] }
+      if (kind === 'father') me.fatherId = np.id
+      if (kind === 'mother') me.motherId = np.id
+      if (kind === 'spouse') {
+        me.spouseIds = [...me.spouseIds, np.id]
+        np.spouseIds = [id]
+      }
+      if (kind === 'child') {
+        if (me.sex === 'F') np.motherId = id
+        else np.fatherId = id
+        const sp = me.spouseIds[0]
+        if (sp && people[sp]) {
+          if (me.sex === 'F') np.fatherId = sp
+          else np.motherId = sp
+        }
+      }
+      people[id] = me
+      return { ...pr, people }
+    })
+    onPick(np.id)
+  }
+
+  const linkSpouseTo = (other: string | null) => {
+    setLinkSpouse(false)
+    if (!other || person.spouseIds.includes(other)) return
+    update((pr) => {
+      const a = pr.people[id], b = pr.people[other]
+      return { ...pr, people: { ...pr.people, [id]: { ...a, spouseIds: [...a.spouseIds, other] }, [other]: { ...b, spouseIds: [...b.spouseIds, id] } } }
+    })
+  }
+  const unlinkSpouse = (other: string) =>
+    update((pr) => {
+      const a = pr.people[id], b = pr.people[other]
+      return {
+        ...pr,
+        people: { ...pr.people, [id]: { ...a, spouseIds: a.spouseIds.filter((x) => x !== other) }, [other]: { ...b, spouseIds: b.spouseIds.filter((x) => x !== id) } },
+      }
+    })
+
+  const remove = () => {
+    if (!confirm(t('confirm.delete'))) return
+    update((pr) => {
+      const people: Record<string, Person> = {}
+      for (const p of Object.values(pr.people)) {
+        if (p.id === id) continue
+        people[p.id] = {
+          ...p,
+          fatherId: p.fatherId === id ? null : p.fatherId,
+          motherId: p.motherId === id ? null : p.motherId,
+          spouseIds: p.spouseIds.filter((x) => x !== id),
+        }
+      }
+      const docs: Record<string, DocMeta> = {}
+      for (const d of Object.values(pr.docs)) docs[d.id] = { ...d, personIds: d.personIds.filter((x) => x !== id) }
+      const rest = Object.keys(people)
+      return { ...pr, people, docs, focusId: pr.focusId === id ? rest[0] ?? null : pr.focusId }
+    })
+  }
+
+  const docs = Object.values(project.docs).filter((d) => d.personIds.includes(id))
+  const kids = childrenOf(project, id)
+
+  return (
+    <div className="editor">
+      <div className="editor-actions">
+        <button onClick={() => onFocus(id)}>🌳 {t('p.focus')}</button>
+        <button className="danger" onClick={remove}>
+          {t('p.delete')}
+        </button>
+      </div>
+
+      <div className="grid2">
+        <Field label={t('p.lastName')} value={person.lastName} onChange={(v) => set({ lastName: v })} />
+        <Field label={t('p.firstName')} value={person.firstName} onChange={(v) => set({ firstName: v })} />
+        <Field label={t('p.patronymic')} value={person.patronymic} onChange={(v) => set({ patronymic: v })} />
+        <Field label={t('p.maidenName')} value={person.maidenName} onChange={(v) => set({ maidenName: v })} />
+      </div>
+      <Field label={t('p.altNames')} value={person.altNames} onChange={(v) => set({ altNames: v })} />
+      <label className="field">
+        <span>{t('p.sex')}</span>
+        <div className="seg">
+          {(['M', 'F', 'U'] as Sex[]).map((s) => (
+            <button key={s} className={person.sex === s ? 'on' : ''} onClick={() => set({ sex: s })}>
+              {t('p.sex.' + s)}
+            </button>
+          ))}
+        </div>
+      </label>
+
+      {(['birth', 'baptism', 'death'] as const).map((k) => (
+        <div className="event" key={k}>
+          <div className="event-label">{t('p.' + k)}</div>
+          <div className="grid2">
+            <input placeholder={t('p.date')} value={person[k].date} onChange={(e) => setEv(k, 'date', e.target.value)} />
+            <input placeholder={t('p.place')} value={person[k].place} onChange={(e) => setEv(k, 'place', e.target.value)} />
+          </div>
+        </div>
+      ))}
+      <Field label={t('p.occupation')} value={person.occupation} onChange={(v) => set({ occupation: v })} />
+      <Field label={t('p.notes')} value={person.notes} onChange={(v) => set({ notes: v })} multiline />
+
+      <h3>Семья</h3>
+      <div className="rel">
+        <span>{t('p.father')}</span>
+        <PersonSelect project={project} value={person.fatherId} exclude={id} sex="M" onChange={(v) => set({ fatherId: v })} />
+        {!person.fatherId && <button onClick={() => addRelative('father')}>{t('p.addFather')}</button>}
+      </div>
+      <div className="rel">
+        <span>{t('p.mother')}</span>
+        <PersonSelect project={project} value={person.motherId} exclude={id} sex="F" onChange={(v) => set({ motherId: v })} />
+        {!person.motherId && <button onClick={() => addRelative('mother')}>{t('p.addMother')}</button>}
+      </div>
+      <div className="rel rel-list">
+        <span>{t('p.spouses')}</span>
+        <div>
+          {person.spouseIds.map((s) => (
+            <div key={s} className="chip">
+              <PersonLink p={project.people[s]} onPick={onPick} />
+              <button className="x" onClick={() => unlinkSpouse(s)}>
+                ×
+              </button>
+            </div>
+          ))}
+          <div className="row">
+            <button onClick={() => addRelative('spouse')}>{t('p.addSpouse')}</button>
+            {linkSpouse ? (
+              <PersonSelect project={project} value={null} exclude={id} onChange={linkSpouseTo} />
+            ) : (
+              <button className="ghost" onClick={() => setLinkSpouse(true)}>
+                {t('p.linkSpouse')}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="rel rel-list">
+        <span>{t('p.children')}</span>
+        <div>
+          {kids.map((c) => (
+            <div key={c.id}>
+              <PersonLink p={c} onPick={onPick} />
+            </div>
+          ))}
+          <button onClick={() => addRelative('child')}>{t('p.addChild')}</button>
+        </div>
+      </div>
+
+      <h3>{t('p.docs')}</h3>
+      <label className="upload">
+        {t('doc.add')}
+        <input
+          type="file"
+          multiple
+          accept="image/*,application/pdf"
+          onChange={(e) => {
+            if (e.target.files?.length) addFiles(id, e.target.files)
+            e.target.value = ''
+          }}
+        />
+      </label>
+      {docs.map((d) => {
+        const url = docUrl(d)
+        return (
+          <div className="doc-edit" key={d.id}>
+            <a href={url} target="_blank" rel="noreferrer">
+              <DocThumb d={d} url={url} />
+            </a>
+            <div className="doc-fields">
+              <Field label={t('doc.title')} value={d.title} onChange={(v) => setDoc(d.id, { title: v })} />
+              <div className="grid2">
+                <label className="field">
+                  <span>{t('doc.kind')}</span>
+                  <select value={d.kind} onChange={(e) => setDoc(d.id, { kind: e.target.value as DocKind })}>
+                    {KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t('doc.kind.' + k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Field label={t('doc.archive')} value={d.archive} onChange={(v) => setDoc(d.id, { archive: v })} />
+              </div>
+              <Field label={t('doc.reference')} value={d.reference} onChange={(v) => setDoc(d.id, { reference: v })} />
+              <Field label={t('doc.url')} value={d.url} onChange={(v) => setDoc(d.id, { url: v })} />
+              <Field label={t('doc.transcription')} value={d.transcription} onChange={(v) => setDoc(d.id, { transcription: v })} multiline />
+              <label className="field">
+                <span>{t('doc.alsoFor')}</span>
+                <select
+                  value=""
+                  onChange={(e) => e.target.value && setDoc(d.id, { personIds: [...new Set([...d.personIds, e.target.value])] })}
+                >
+                  <option value="">+ …</option>
+                  {Object.values(project.people)
+                    .filter((p) => !d.personIds.includes(p.id))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {fullName(p)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {d.personIds.length > 1 && (
+                <div className="chips">
+                  {d.personIds
+                    .filter((x) => x !== id)
+                    .map((x) => (
+                      <span className="chip" key={x}>
+                        <PersonLink p={project.people[x]} onPick={onPick} />
+                        <button className="x" onClick={() => setDoc(d.id, { personIds: d.personIds.filter((y) => y !== x) })}>
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                </div>
+              )}
+              <div className="row">
+                {d.mime.startsWith('image/') && (
+                  <button className={person.photoDocId === d.id ? 'on' : 'ghost'} onClick={() => set({ photoDocId: person.photoDocId === d.id ? null : d.id })}>
+                    {t('p.setPhoto')}
+                  </button>
+                )}
+                <button
+                  className="danger ghost"
+                  onClick={() => {
+                    if (!confirm(t('confirm.deleteDoc'))) return
+                    if (d.personIds.length > 1) setDoc(d.id, { personIds: d.personIds.filter((x) => x !== id) })
+                    else removeDoc(d.id)
+                  }}
+                >
+                  {t('doc.delete')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+export const makeDoc = (personId: string, f: File): DocMeta => ({
+  id: newId('d'),
+  personIds: [personId],
+  title: f.name.replace(/\.[^.]+$/, ''),
+  kind: f.type.startsWith('image/') ? 'other' : 'other',
+  archive: '',
+  reference: '',
+  url: '',
+  transcription: '',
+  fileName: f.name,
+  mime: f.type || 'application/octet-stream',
+  size: f.size,
+  addedAt: new Date().toISOString(),
+})

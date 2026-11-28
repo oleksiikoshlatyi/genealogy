@@ -1,0 +1,133 @@
+// Read-only person card + documents. Used by the exported mini-site and as a part of the editor.
+import { childrenOf, fullName, type DocMeta, type Person, type Project } from './types'
+import { t } from './i18n'
+
+export function PersonLink({ p, onPick }: { p?: Person; onPick: (id: string) => void }) {
+  if (!p) return <span className="muted">{t('p.none')}</span>
+  return (
+    <button className="link" onClick={() => onPick(p.id)}>
+      {fullName(p)}
+    </button>
+  )
+}
+
+export function DocThumb({ d, url }: { d: DocMeta; url?: string }) {
+  if (url && d.mime.startsWith('image/')) return <img className="doc-thumb" src={url} alt="" />
+  return <div className="doc-thumb doc-thumb-file">{d.mime === 'application/pdf' ? 'PDF' : 'FILE'}</div>
+}
+
+export function DocView({ d, url }: { d: DocMeta; url?: string }) {
+  return (
+    <div className="doc">
+      <a href={url} target="_blank" rel="noreferrer">
+        <DocThumb d={d} url={url} />
+      </a>
+      <div className="doc-body">
+        <div className="doc-title">{d.title || d.fileName}</div>
+        <div className="muted small">
+          {t('doc.kind.' + d.kind)}
+          {d.archive && ` · ${d.archive}`}
+          {d.reference && ` · ${d.reference}`}
+        </div>
+        {d.url && (
+          <a className="small" href={d.url} target="_blank" rel="noreferrer">
+            {t('doc.url')} ↗
+          </a>
+        )}
+        {d.transcription && <div className="doc-transcription">{d.transcription}</div>}
+        {url && (
+          <a className="small" href={url} target="_blank" rel="noreferrer">
+            {t('doc.open')} ↗
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Event({ label, e }: { label: string; e: { date: string; place: string } }) {
+  if (!e.date && !e.place) return null
+  return (
+    <div className="kv">
+      <span>{label}</span>
+      <b>{[e.date, e.place].filter(Boolean).join(', ')}</b>
+    </div>
+  )
+}
+
+export function PersonView({
+  project,
+  person,
+  onPick,
+  docUrl,
+}: {
+  project: Project
+  person: Person
+  onPick: (id: string) => void
+  docUrl: (d: DocMeta) => string | undefined
+}) {
+  const P = project.people
+  const docs = Object.values(project.docs).filter((d) => d.personIds.includes(person.id))
+  const kids = childrenOf(project, person.id)
+  return (
+    <div className="person-view">
+      <h2>{fullName(person)}</h2>
+      {person.maidenName && <div className="muted">({t('p.maidenName').toLowerCase()}: {person.maidenName})</div>}
+      {person.altNames && <div className="muted small">{person.altNames}</div>}
+      <div className="section">
+        <Event label={t('p.birth')} e={person.birth} />
+        <Event label={t('p.baptism')} e={person.baptism} />
+        <Event label={t('p.death')} e={person.death} />
+        {person.occupation && (
+          <div className="kv">
+            <span>{t('p.occupation')}</span>
+            <b>{person.occupation}</b>
+          </div>
+        )}
+      </div>
+      <div className="section">
+        <div className="kv">
+          <span>{t('p.father')}</span>
+          <PersonLink p={person.fatherId ? P[person.fatherId] : undefined} onPick={onPick} />
+        </div>
+        <div className="kv">
+          <span>{t('p.mother')}</span>
+          <PersonLink p={person.motherId ? P[person.motherId] : undefined} onPick={onPick} />
+        </div>
+        {person.spouseIds.length > 0 && (
+          <div className="kv">
+            <span>{t('p.spouses')}</span>
+            <div>
+              {person.spouseIds.map((id) => (
+                <div key={id}>
+                  <PersonLink p={P[id]} onPick={onPick} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {kids.length > 0 && (
+          <div className="kv">
+            <span>{t('p.children')}</span>
+            <div>
+              {kids.map((c) => (
+                <div key={c.id}>
+                  <PersonLink p={c} onPick={onPick} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      {person.notes && <div className="section notes">{person.notes}</div>}
+      {docs.length > 0 && (
+        <div className="section">
+          <h3>{t('p.docs')}</h3>
+          {docs.map((d) => (
+            <DocView key={d.id} d={d} url={docUrl(d)} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
