@@ -328,3 +328,4 @@ a { color: var(--accent); }
 .name-switch button:last-child { border-radius: 0 8px 8px 0; }
 .name-switch [data-tip]::after { white-space: nowrap; max-width: none; }
 .card-line.more::after { content: ' …'; opacity: 0.7; }
+.tree-zoomed { position: absolute; left: 0; top: 0; }

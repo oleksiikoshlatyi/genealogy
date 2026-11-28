@@ -441,7 +441,9 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
           </svg>
         </button>
       </div>
-      <div className="tree-canvas" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
+      {/* translate only; scaling via CSS zoom so text is re-rendered crisply at every zoom level (transform: scale blurs it) */}
+      <div className="tree-canvas" style={{ transform: `translate(${view.x}px, ${view.y}px)` }}>
+        <div className="tree-zoomed" style={{ zoom: view.k }}>
         <svg className="tree-lines" style={{ overflow: 'visible' }} width="1" height="1">
           {nodes.map((n) => {
             const parent = n.parentKey ? byKey.get(n.parentKey) : undefined
@@ -561,6 +563,7 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
             </div>
           )
         })}
+        </div>
       </div>
       {tip && !menu && (
         <div className="card-tip" style={{ left: tip.x, top: tip.y }}>
