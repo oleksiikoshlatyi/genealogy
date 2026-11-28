@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { childrenOf, emptyName, fullName, newId, newPerson, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
 import { t } from './i18n'
 import { DocThumb, PersonLink } from './PersonView'
+import { IconButton } from './IconButton'
 
 type Update = (fn: (p: Project) => Project) => void
 
@@ -208,9 +209,7 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
     <div className="editor">
       <div className="editor-actions">
         <button onClick={() => onFocus(id)}>🌳 {t('p.focus')}</button>
-        <button className="danger" onClick={remove}>
-          {t('p.delete')}
-        </button>
+        <IconButton icon="🗑️" label={t('p.delete')} className="danger" tipAlign="right" onClick={remove} />
       </div>
 
       <div className="name-block">

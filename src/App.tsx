@@ -9,7 +9,7 @@ import { emptyProject, fullName, newPerson, searchText, years, type DocMeta, typ
 import { DEFAULT_TITLES, t, useLang } from './i18n'
 import { useNameMode } from './names'
 import { NameSwitch } from './NameSwitch'
-import { MoreMenu } from './MoreMenu'
+import { IconButton } from './IconButton'
 import { LangSwitch } from './LangSwitch'
 
 interface Toast {
@@ -172,30 +172,25 @@ export function App() {
           <button className="primary" onClick={addPerson}>
             {t('menu.addPerson')}
           </button>
-          <button onClick={() => run(t('save.busy'), async () => download(await exportProjectZip(project), `${safeName(project.title)}.genealogy.zip`))}>
-            {t('menu.save')}
-          </button>
-          <button onClick={() => fileInput.current?.click()}>{t('menu.open')}</button>
-          <button
-            className="accent"
+          <span className="sep" />
+          <IconButton icon="💾" label={t('menu.save')} onClick={() => run(t('save.busy'), async () => download(await exportProjectZip(project), `${safeName(project.title)}.genealogy.zip`))} />
+          <IconButton icon="📂" label={t('menu.open')} onClick={() => fileInput.current?.click()} />
+          <IconButton
+            icon="🌐"
+            label={t('menu.export')}
             onClick={() =>
               run(t('export.busy'), async () => {
                 download(await exportSite(project), `${safeName(project.title)}-site.zip`)
                 toast('info', t('export.done'))
               })
             }
-          >
-            {t('menu.export')}
-          </button>
-          <MoreMenu
-            items={[
-              { label: t('menu.gedImport'), onClick: () => gedInput.current?.click() },
-              { label: t('menu.gedExport'), onClick: () => download(new Blob([exportGedcom(project)], { type: 'text/plain;charset=utf-8' }), `${safeName(project.title)}.ged`) },
-              'sep',
-              { label: t('menu.demo'), onClick: () => confirm(t('confirm.demo')) && reset(demoProject()) },
-              { label: t('menu.new'), onClick: () => confirm(t('confirm.new')) && reset(emptyProject()), danger: true },
-            ]}
           />
+          <span className="sep" />
+          <IconButton icon="📥" label={t('menu.gedImport')} onClick={() => gedInput.current?.click()} />
+          <IconButton icon="📤" label={t('menu.gedExport')} onClick={() => download(new Blob([exportGedcom(project)], { type: 'text/plain;charset=utf-8' }), `${safeName(project.title)}.ged`)} />
+          <span className="sep" />
+          <IconButton icon="🧪" label={t('menu.demo')} onClick={() => confirm(t('confirm.demo')) && reset(demoProject())} />
+          <IconButton icon="📄" label={t('menu.newTip')} onClick={() => confirm(t('confirm.new')) && reset(emptyProject())} />
           <input
             ref={gedInput}
             type="file"

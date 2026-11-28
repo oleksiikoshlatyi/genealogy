@@ -134,14 +134,14 @@ const ru: Record<string, string> = {
   'name.lang': 'Язык / письмо',
   'name.altLang': 'Язык альтернативного написания (напр. украинский)',
   'name.copy': 'Скопировать из оригинала',
-  'menu.more': 'Ещё',
   'tree.emptyEdit': 'Здесь появится дерево. Начните с себя или с самого старшего известного предка.',
   'tree.emptyView': 'Дерево пусто.',
   'tree.addFirst': '+ Добавить человека',
   'tree.loadDemo': 'Открыть демо-пример',
   'app.rename': 'Название проекта — нажмите, чтобы изменить',
-  'name.langPh': 'напр. рус. дореформенный, польский, латынь',
+  'name.langPh': 'напр. дореформ., польский',
   'name.altLangPh': 'напр. украинский',
+  'menu.newTip': 'Новое пустое дерево (текущее будет удалено из браузера)',
 }
 
 const uk: Record<string, string> = {
@@ -270,14 +270,14 @@ const uk: Record<string, string> = {
   'name.lang': 'Мова / письмо',
   'name.altLang': 'Мова альтернативного написання (напр. українська)',
   'name.copy': 'Скопіювати з оригіналу',
-  'menu.more': 'Ще',
   'tree.emptyEdit': 'Тут з’явиться дерево. Почніть із себе або з найстаршого відомого предка.',
   'tree.emptyView': 'Дерево порожнє.',
   'tree.addFirst': '+ Додати людину',
   'tree.loadDemo': 'Відкрити демо-приклад',
   'app.rename': 'Назва проєкту — натисніть, щоб змінити',
-  'name.langPh': 'напр. рос. дореформена, польська, латина',
+  'name.langPh': 'напр. дореформ., польська',
   'name.altLangPh': 'напр. українська',
+  'menu.newTip': 'Нове порожнє дерево (поточне буде видалено з браузера)',
 }
 
 const en: Record<string, string> = {
@@ -406,14 +406,14 @@ const en: Record<string, string> = {
   'name.lang': 'Language / script',
   'name.altLang': 'Language of the alternative spelling (e.g. Ukrainian)',
   'name.copy': 'Copy from original',
-  'menu.more': 'More',
   'tree.emptyEdit': 'Your tree will appear here. Start with yourself or with the oldest ancestor you know.',
   'tree.emptyView': 'The tree is empty.',
   'tree.addFirst': '+ Add a person',
   'tree.loadDemo': 'Open the demo',
   'app.rename': 'Project title — click to rename',
-  'name.langPh': 'e.g. pre-reform Russian, Polish, Latin',
+  'name.langPh': 'e.g. pre-reform Russian, Polish',
   'name.altLangPh': 'e.g. Ukrainian',
+  'menu.newTip': 'New empty tree (removes the current one from this browser)',
 }
 
 const DICTS: Record<Lang, Record<string, string>> = { ru, uk, en }
