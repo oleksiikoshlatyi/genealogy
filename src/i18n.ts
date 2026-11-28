@@ -150,9 +150,9 @@ const ru: Record<string, string> = {
   'p.status.alive.M': 'Жив',
   'p.status.alive.F': 'Жива',
   'p.status.alive.U': 'Жив(а)',
-  'p.status.deceased.M': 'Умер',
-  'p.status.deceased.F': 'Умерла',
-  'p.status.deceased.U': 'Умер(ла)',
+  'p.status.deceased.M': 'Нет в живых',
+  'p.status.deceased.F': 'Нет в живых',
+  'p.status.deceased.U': 'Нет в живых',
   'p.status.unknown': 'Не указано',
 }
 
@@ -298,9 +298,9 @@ const uk: Record<string, string> = {
   'p.status.alive.M': 'Живий',
   'p.status.alive.F': 'Жива',
   'p.status.alive.U': 'Жив(а)',
-  'p.status.deceased.M': 'Помер',
-  'p.status.deceased.F': 'Померла',
-  'p.status.deceased.U': 'Помер(ла)',
+  'p.status.deceased.M': 'Немає в живих',
+  'p.status.deceased.F': 'Немає в живих',
+  'p.status.deceased.U': 'Немає в живих',
   'p.status.unknown': 'Не вказано',
 }
 

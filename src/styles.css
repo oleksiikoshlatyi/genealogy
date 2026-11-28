@@ -134,24 +134,37 @@ main { flex: 1; display: flex; min-height: 0; }
 .card img, .card .avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
 .card .avatar { display: grid; place-items: center; background: var(--bg); color: var(--muted); font-weight: 600; }
 .card-body { flex: 1; min-width: 0; }
-.card-name { font-weight: 600; font-size: 13px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.card-name { font-weight: 600; font-size: 12.5px; line-height: 1.22; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .card-name.has-docs { padding-right: 26px; }
-.card-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 2px; min-width: 0; }
-.card-years { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
-.card-spouse { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; margin-top: 1px; }
+.card-years { color: var(--muted); font-size: 12px; white-space: nowrap; margin-top: 2px; padding-right: 18px; }
+.card-spouse { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; margin-top: 1px; padding-right: 18px; }
 .card-docs { position: absolute; right: 6px; top: 4px; font-size: 11px; color: var(--muted); }
+.card-life { position: absolute; right: 8px; bottom: 6px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 
-/* life status badge */
-.status-pill {
-  display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 500;
-  padding: 2px 7px; border-radius: 999px; white-space: nowrap; line-height: 1.25;
+/* life status hearts & badge */
+.life-heart { display: inline-block; flex: none; vertical-align: middle; }
+.heart-alive { color: #d94854; }
+.heart-deceased { color: #9a978e; }
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.18); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.14); }
+  56% { transform: scale(1); }
 }
-.status-pill.compact { font-size: 10.5px; padding: 1px 6px; }
-.status-pill.status-alive { background: #e6f4ea; color: #1f6b43; }
+.heart-alive.pulse { animation: heartbeat 2.4s ease-in-out infinite; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+  .heart-alive.pulse { animation: none; }
+}
+.status-pill {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500;
+  padding: 2px 9px; border-radius: 999px; white-space: nowrap; line-height: 1.3;
+}
+.status-pill.status-alive { background: #fdecef; color: #a82a36; }
 .status-pill.status-deceased { background: #efeee9; color: #67655d; }
-.status-dot-alive { color: #1f6b43; }
 .pv-status { margin: 6px 0 2px; }
-.seg button.status-btn-alive { background: #e6f4ea; border-color: #2f7d52; color: #1f6b43; }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.seg button.status-btn-alive { background: #fdecef; border-color: #d94854; color: #a82a36; }
 .seg button.status-btn-deceased { background: #efeee9; border-color: #8c897e; color: #4a4943; }
 
 /* editor */
@@ -164,7 +177,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
 .field > span { font-size: 12px; color: var(--muted); }
 .seg { display: flex; gap: 4px; }
-.seg button { flex: 1; padding: 5px 6px; }
+.seg button { flex: 1; padding: 5px 6px; font-size: 12.5px; }
 .event { margin-bottom: 10px; }
 .event-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .rel { display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }

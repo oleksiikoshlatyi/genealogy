@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { childrenOf, emptyName, fullName, lifeStatus, newId, newPerson, newSource, sourceLabel, SOURCE_KINDS, type DocKind, type DocMeta, type LifeStatus, type Person, type Project, type NameForm, type Sex, type Source, type SourceKind } from './types'
 import { t } from './i18n'
-import { DocThumb, PersonLink } from './PersonView'
+import { DocThumb, LifeHeart, PersonLink } from './PersonView'
 import { IconButton } from './IconButton'
 
 type Update = (fn: (p: Project) => Project) => void
@@ -281,8 +281,8 @@ export function PersonEditor({ project, person, update, onPick, onFocus, onClose
                 className={active ? `on status-btn-${st}` : ''}
                 onClick={() => set({ status: st })}
               >
-                {st === 'alive' ? <span className="status-dot-alive">● </span> : st === 'deceased' ? '† ' : ''}
-                {label}
+                {st !== 'unknown' && <LifeHeart status={st} size={13} pulse={active} />}
+                <span>{label}</span>
               </button>
             )
           })}

@@ -8,13 +8,44 @@ export function statusLabel(p: Person): string {
   return t(`p.status.${st}.${p.sex}`)
 }
 
-export function StatusBadge({ p, compact }: { p: Person; compact?: boolean }) {
+export function LifeHeart({ status, size = 14, pulse = true }: { status: 'alive' | 'deceased'; size?: number; pulse?: boolean }) {
+  if (status === 'alive') {
+    return (
+      <svg
+        className={`life-heart heart-alive ${pulse ? 'pulse' : ''}`}
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+      </svg>
+    )
+  }
+  return (
+    <svg
+      className="life-heart heart-deceased"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09L10.3 9.4l3.1 2.1-2.6 4.2 1.2 5.65z" />
+      <path d="M16.5 3c-1.52 0-2.96.62-3.95 1.72l-1.15 3.6 3.2 2.25-2.75 4.45.9 5.58c4.8-4.42 9.25-7.65 9.25-12.1C22 5.42 19.58 3 16.5 3z" />
+    </svg>
+  )
+}
+
+export function StatusBadge({ p }: { p: Person }) {
   const st = lifeStatus(p)
   if (st === 'unknown') return null
   const label = statusLabel(p)
   return (
-    <span className={`status-pill status-${st} ${compact ? 'compact' : ''}`} title={label}>
-      {st === 'alive' ? '●' : '†'} {label}
+    <span className={`status-pill status-${st}`} title={label}>
+      <LifeHeart status={st} size={13} />
+      {label}
     </span>
   )
 }

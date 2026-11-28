@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { childrenOf, fullName, lifeStatus, shownForm, years, type Person, type Project } from './types'
 import { t } from './i18n'
-import { StatusBadge } from './PersonView'
+import { LifeHeart, statusLabel } from './PersonView'
 
 const CARD_W = 224
-const CARD_H = 86
+const CARD_H = 92
 const GAP_X = 22
-const ROW = 140
+const ROW = 146
 
 interface Node {
   key: string
@@ -206,16 +206,16 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
             >
               {photo ? <img src={photo} alt="" /> : <div className="avatar">{(shownForm(p).firstName || shownForm(p).lastName || '?')[0]}</div>}
               <div className="card-body">
-                <div className={`card-name ${docCount > 0 ? 'has-docs' : ''}`}>{[shownForm(p).lastName, shownForm(p).firstName].filter(Boolean).join(' ') || '—'}</div>
-                {(yr || st !== 'unknown') && (
-                  <div className="card-meta">
-                    {yr && <span className="card-years">{yr}</span>}
-                    <StatusBadge p={p} compact />
-                  </div>
-                )}
+                <div className={`card-name ${docCount > 0 ? 'has-docs' : ''}`}>{fullName(p)}</div>
+                {yr && <div className="card-years">{yr}</div>}
                 {spouses.length > 0 && <div className="card-spouse" title={spouses.map((s) => fullName(s)).join(', ')}>⚭ {spouses.map((s) => fullName(s)).join(', ')}</div>}
               </div>
               {docCount > 0 && <div className="card-docs" title={t('tree.docs')}>📎{docCount}</div>}
+              {st !== 'unknown' && (
+                <div className="card-life" title={statusLabel(p)} aria-label={statusLabel(p)}>
+                  <LifeHeart status={st} size={14} />
+                </div>
+              )}
             </div>
           )
         })}
