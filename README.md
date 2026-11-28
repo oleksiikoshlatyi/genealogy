@@ -30,6 +30,10 @@ self-contained mini-website that opens offline in any browser.
   birth (can be switched off in ⚙️).
 - Person photo: the circle in the editor, the card context menu, or drag an image onto a
   tree card; without a photo the card shows the initial.
+- Marriage as an event (date, place, divorce) per couple; GEDCOM `MARR`/`DIV`.
+- 📜 Proof of descent: pick applicant and ancestor → printable report (direct-line chart,
+  generation-by-generation facts and evidence with numbered appendices, parent-link proof,
+  name spellings, list of gaps) or a ZIP with the report and appendix files.
 - Every field is optional — real research is full of unknowns.
 
 ## Development
