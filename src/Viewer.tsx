@@ -43,15 +43,15 @@ export function Viewer() {
 
   return (
     <div className="app viewer">
-      <header>
+      <header className="viewer-header">
         <div className="brand">
           <h1>{project.title}</h1>
-        </div>
-        <nav>
           <span className="badge">{t('viewer.badge')}</span>
+        </div>
+        <div className="prefs">
           <NameSwitch />
           <LangSwitch />
-        </nav>
+        </div>
       </header>
       <main>
         <aside className="list">
@@ -60,8 +60,10 @@ export function Viewer() {
             {people.map((p) => (
               <button key={p.id} className={`list-item ${p.id === selectedId ? 'on' : ''}`} onClick={() => pick(p.id)} onDoubleClick={() => focus(p.id)}>
                 <span className={`dot sex-${p.sex}`} />
-                <span className="li-name">{fullName(p)}</span>
-                <span className="li-years">{years(p)}</span>
+                <span className="li-text">
+                  <span className="li-name" title={fullName(p)}>{fullName(p)}</span>
+                  {years(p) && <span className="li-years">{years(p)}</span>}
+                </span>
               </button>
             ))}
           </div>

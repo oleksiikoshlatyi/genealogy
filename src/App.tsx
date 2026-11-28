@@ -6,9 +6,10 @@ import { exportSite, safeName } from './exporter'
 import { demoProject } from './demo'
 import { exportGedcom, importGedcom } from './gedcom'
 import { emptyProject, fullName, newPerson, searchText, years, type DocMeta, type Project } from './types'
-import { t, useLang } from './i18n'
+import { DEFAULT_TITLES, t, useLang } from './i18n'
 import { useNameMode } from './names'
 import { NameSwitch } from './NameSwitch'
+import { MoreMenu } from './MoreMenu'
 import { LangSwitch } from './LangSwitch'
 
 interface Toast {
@@ -20,9 +21,6 @@ interface Toast {
 export function App() {
   const lang = useLang()
   const nameMode = useNameMode()
-  useEffect(() => {
-    document.title = t('app.title')
-  }, [lang])
   const [project, setProject] = useState<Project | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -31,6 +29,12 @@ export function App() {
   const [urls, setUrls] = useState<Record<string, string>>({})
   const fileInput = useRef<HTMLInputElement>(null)
   const gedInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    document.title = t('app.title')
+    // the built-in default project title follows the UI language until the user renames it
+    if (project && DEFAULT_TITLES.includes(project.title) && project.title !== t('app.defaultTitle'))
+      setProject({ ...project, title: t('app.defaultTitle') })
+  }, [lang, project])
 
   const toast = useCallback((kind: Toast['kind'], text: string) => {
     const id = Date.now() + Math.random()
@@ -155,12 +159,16 @@ export function App() {
 
   return (
     <div className="app">
-      <header>
+      <header className="app-header">
         <div className="brand">
           <img src="./favicon.svg" alt="" />
-          <input className="title-input" value={project.title} onChange={(e) => update((p) => ({ ...p, title: e.target.value }))} />
+          <input className="title-input" title={t('app.rename')} placeholder={t('app.defaultTitle')} value={project.title} onChange={(e) => update((p) => ({ ...p, title: e.target.value }))} />
         </div>
-        <nav>
+        <div className="prefs">
+          <NameSwitch />
+          <LangSwitch />
+        </div>
+        <nav className="toolbar">
           <button className="primary" onClick={addPerson}>
             {t('menu.addPerson')}
           </button>
@@ -179,26 +187,15 @@ export function App() {
           >
             {t('menu.export')}
           </button>
-          <span className="sep" />
-          <button className="ghost" onClick={() => gedInput.current?.click()}>
-            {t('menu.gedImport')}
-          </button>
-          <button
-            className="ghost"
-            onClick={() => download(new Blob([exportGedcom(project)], { type: 'text/plain;charset=utf-8' }), `${safeName(project.title)}.ged`)}
-          >
-            {t('menu.gedExport')}
-          </button>
-          <span className="sep" />
-          <button className="ghost" onClick={() => confirm(t('confirm.demo')) && reset(demoProject())}>
-            {t('menu.demo')}
-          </button>
-          <button className="ghost" onClick={() => confirm(t('confirm.new')) && reset(emptyProject())}>
-            {t('menu.new')}
-          </button>
-          <span className="sep" />
-          <NameSwitch />
-          <LangSwitch />
+          <MoreMenu
+            items={[
+              { label: t('menu.gedImport'), onClick: () => gedInput.current?.click() },
+              { label: t('menu.gedExport'), onClick: () => download(new Blob([exportGedcom(project)], { type: 'text/plain;charset=utf-8' }), `${safeName(project.title)}.ged`) },
+              'sep',
+              { label: t('menu.demo'), onClick: () => confirm(t('confirm.demo')) && reset(demoProject()) },
+              { label: t('menu.new'), onClick: () => confirm(t('confirm.new')) && reset(emptyProject()), danger: true },
+            ]}
+          />
           <input
             ref={gedInput}
             type="file"
@@ -242,8 +239,10 @@ export function App() {
             {people.map((p) => (
               <button key={p.id} className={`list-item ${p.id === selectedId ? 'on' : ''}`} onClick={() => setSelectedId(p.id)} onDoubleClick={() => focus(p.id)}>
                 <span className={`dot sex-${p.sex}`} />
-                <span className="li-name">{fullName(p)}</span>
-                <span className="li-years">{years(p)}</span>
+                <span className="li-text">
+                  <span className="li-name" title={fullName(p)}>{fullName(p)}</span>
+                  {years(p) && <span className="li-years">{years(p)}</span>}
+                </span>
               </button>
             ))}
           </div>
@@ -252,6 +251,14 @@ export function App() {
 
         <section className="canvas">
           <Tree
+            emptyActions={
+              <>
+                <button className="primary" onClick={addPerson}>
+                  {t('tree.addFirst')}
+                </button>
+                <button onClick={() => reset(demoProject())}>{t('tree.loadDemo')}</button>
+              </>
+            }
             project={project}
             focusId={project.focusId}
             selectedId={selectedId}

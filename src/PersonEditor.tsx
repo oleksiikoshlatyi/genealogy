@@ -18,11 +18,11 @@ interface Props {
 
 const KINDS: DocKind[] = ['birth', 'baptism', 'marriage', 'death', 'census', 'photo', 'other']
 
-function Field({ label, value, onChange, multiline }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean }) {
+function Field({ label, value, onChange, multiline, placeholder }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; placeholder?: string }) {
   return (
     <label className="field">
       <span>{label}</span>
-      {multiline ? <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={3} /> : <input value={value} onChange={(e) => onChange(e.target.value)} />}
+      {multiline ? <textarea value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} rows={3} /> : <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
     </label>
   )
 }
@@ -221,7 +221,7 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
           <Field label={t('p.patronymic')} value={person.patronymic} onChange={(v) => set({ patronymic: v })} />
           <Field label={t('p.maidenName')} value={person.maidenName} onChange={(v) => set({ maidenName: v })} />
         </div>
-        <Field label={t('name.lang')} value={person.nameLang} onChange={(v) => set({ nameLang: v })} />
+        <Field label={t('name.lang')} placeholder={t('name.langPh')} value={person.nameLang} onChange={(v) => set({ nameLang: v })} />
       </div>
       <div className="name-block">
         <h4>
@@ -241,7 +241,7 @@ export function PersonEditor({ project, person, update, onPick, onFocus, docUrl,
           <Field label={t('p.patronymic')} value={person.alt.patronymic} onChange={(v) => setAlt({ patronymic: v })} />
           <Field label={t('p.maidenName')} value={person.alt.maidenName} onChange={(v) => setAlt({ maidenName: v })} />
         </div>
-        <Field label={t('name.altLang')} value={person.alt.lang} onChange={(v) => setAlt({ lang: v })} />
+        <Field label={t('name.lang')} placeholder={t('name.altLangPh')} value={person.alt.lang} onChange={(v) => setAlt({ lang: v })} />
       </div>
       <Field label={t('p.altNames')} value={person.altNames} onChange={(v) => set({ altNames: v })} />
       <label className="field">

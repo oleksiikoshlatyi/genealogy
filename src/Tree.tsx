@@ -16,6 +16,7 @@ interface Node {
 }
 
 interface Props {
+  emptyActions?: React.ReactNode
   project: Project
   focusId: string | null
   selectedId: string | null
@@ -55,7 +56,7 @@ function tidy(
   return out.map((n) => ({ ...n, x: n.x - rootX }))
 }
 
-export function Tree({ project, focusId, selectedId, onSelect, onFocus, photoUrl, ancestorDepth = 4, descendantDepth = 3 }: Props) {
+export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onFocus, photoUrl, ancestorDepth = 4, descendantDepth = 3 }: Props) {
   const focus = focusId ? project.people[focusId] : undefined
 
   const nodes = useMemo(() => {
@@ -89,7 +90,14 @@ export function Tree({ project, focusId, selectedId, onSelect, onFocus, photoUrl
     })
   }
 
-  if (!focus) return <div className="tree-empty">{t('tree.empty')}</div>
+  if (!focus)
+    return (
+      <div className="tree-empty">
+        <div className="tree-empty-icon">🌳</div>
+        <div>{t(emptyActions ? 'tree.emptyEdit' : 'tree.emptyView')}</div>
+        {emptyActions && <div className="tree-empty-actions">{emptyActions}</div>}
+      </div>
+    )
 
   const px = (n: Node) => n.x * (CARD_W + GAP_X)
   const py = (n: Node) => n.y * ROW
@@ -121,7 +129,11 @@ export function Tree({ project, focusId, selectedId, onSelect, onFocus, photoUrl
             setView({ x: r.width / 2, y: r.height / 2, k: 1 })
           }}
         >
-          ⌖
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <circle cx="8" cy="8" r="5" />
+            <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none" />
+            <path d="M8 0.8v2.6M8 12.6v2.6M0.8 8h2.6M12.6 8h2.6" />
+          </svg>
         </button>
       </div>
       <div className="tree-canvas" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
