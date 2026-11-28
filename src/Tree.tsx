@@ -441,9 +441,11 @@ export function Tree({ emptyActions, project, focusId, selectedId, onSelect, onF
           </svg>
         </button>
       </div>
-      {/* translate only; scaling via CSS zoom so text is re-rendered crisply at every zoom level (transform: scale blurs it) */}
-      <div className="tree-canvas" style={{ transform: `translate(${view.x}px, ${view.y}px)` }}>
-        <div className="tree-zoomed" style={{ zoom: view.k }}>
+      {/* Zoom in (k >= 1): CSS zoom, so text is re-rendered crisply (transform: scale blurs it).
+          Zoom out (k < 1): transform: scale, because CSS zoom hits the browser's minimum font size
+          and text stops shrinking with the cards. */}
+      <div className="tree-canvas" style={{ transform: `translate(${view.x}px, ${view.y}px)${view.k < 1 ? ` scale(${view.k})` : ''}` }}>
+        <div className="tree-zoomed" style={{ zoom: view.k >= 1 ? view.k : 1 }}>
         <svg className="tree-lines" style={{ overflow: 'visible' }} width="1" height="1">
           {nodes.map((n) => {
             const parent = n.parentKey ? byKey.get(n.parentKey) : undefined
